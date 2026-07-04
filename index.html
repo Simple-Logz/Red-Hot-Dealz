@@ -2486,7 +2486,7 @@ function openModal(id) {
         ? `<video src="${url}" controls class="modal-media gallery-slide" data-idx="${idx}" style="border-radius:20px 20px 0 0;display:${idx===0?'block':'none'}"></video>`
         : `<img src="${url}" alt="${p.name}" class="modal-media gallery-slide" data-idx="${idx}" style="display:${idx===0?'block':'none'}" />`
       ).join('')
-    : `<div class="modal-media" style="cursor:zoom-in" onclick="rhdExpand(this.src)" style="height:200px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0">${cat.icon}</div>`;
+    : `<div class="modal-media" onclick="rhdExpand(this.src)" style="cursor:zoom-in" style="cursor:zoom-in" onclick="rhdExpand(this.src)" style="height:200px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0">${cat.icon}</div>`;
 
   const dotsHtml = urls.length > 1
     ? `<div class="gallery-dots" id="modalGalleryDots" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:10">
@@ -4543,8 +4543,9 @@ function rhdExpand(url){
   document.body.appendChild(lb);
 }
 async function compressImage(file){if(!file.type.startsWith('image/'))return file;return new Promise(resolve=>{const reader=new FileReader();reader.onload=e=>{const img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');let w=img.width,h=img.height;const maxDim=1600;if(w>maxDim||h>maxDim){if(w>h){h=Math.round(h*maxDim/w);w=maxDim;}else{w=Math.round(w*maxDim/h);h=maxDim;}}canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(img,0,0,w,h);canvas.toBlob(blob=>resolve(new File([blob],file.name,{type:'image/jpeg'})),'image/jpeg',0.82);};img.src=e.target.result;};reader.readAsDataURL(file);});}</script>
-</body>
+<script>function rhdExpand(url){var lb=document.createElement('div');lb.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:99999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px';lb.onclick=function(){document.body.removeChild(lb)};var img=document.createElement('img');img.src=url;img.style.cssText='max-width:95vw;max-height:92vh;border-radius:12px;object-fit:contain';lb.appendChild(img);document.body.appendChild(lb);}</script></body>
 </html>
+
 
 
 
