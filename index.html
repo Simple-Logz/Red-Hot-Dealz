@@ -2486,7 +2486,7 @@ function openModal(id) {
         ? `<video src="${url}" controls class="modal-media gallery-slide" data-idx="${idx}" style="border-radius:20px 20px 0 0;display:${idx===0?'block':'none'}"></video>`
         : `<img src="${url}" alt="${p.name}" class="modal-media gallery-slide" data-idx="${idx}" style="display:${idx===0?'block':'none'}" />`
       ).join('')
-    : `<div class="modal-media" style="height:200px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0">${cat.icon}</div>`;
+    : `<div class="modal-media" style="cursor:zoom-in" onclick="rhdExpand(this.src)" style="height:200px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0">${cat.icon}</div>`;
 
   const dotsHtml = urls.length > 1
     ? `<div class="gallery-dots" id="modalGalleryDots" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:10">
@@ -4545,5 +4545,7 @@ function rhdExpand(url){
 </script>
 </body>
 </html>
+
+
 
 
