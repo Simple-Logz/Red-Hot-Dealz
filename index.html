@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <!-- build:1782706467 -->
 <!-- v20260628092500 -->
 <!-- RedHotDealz v2.1 - Supabase connected -->
@@ -2480,15 +2480,31 @@ function openModal(id) {
   const discount = p.retail_price ? Math.round((1 - p.price / p.retail_price) * 100) : null;
   const savings = p.retail_price ? (p.retail_price - p.price).toFixed(2) : null;
 
-  const mediaHtml = p.media_urls && p.media_urls.length
-    ? p.media_urls.map(url => url.match(/\.(mp4|mov|webm)$/i)
-        ? `<video src="${url}" controls class="modal-media" style="border-radius:20px 20px 0 0"></video>`
-        : `<img src="${url}" alt="${p.name}" class="modal-media" />`
+  const urls = p.media_urls && p.media_urls.length ? p.media_urls : [];
+  const mediaHtml = urls.length
+    ? urls.map((url, idx) => url.match(/\.(mp4|mov|webm)$/i)
+        ? `<video src="${url}" controls class="modal-media gallery-slide" data-idx="${idx}" style="border-radius:20px 20px 0 0;display:${idx===0?'block':'none'}"></video>`
+        : `<img src="${url}" alt="${p.name}" class="modal-media gallery-slide" data-idx="${idx}" style="display:${idx===0?'block':'none'}" />`
       ).join('')
     : `<div class="modal-media" style="height:200px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0">${cat.icon}</div>`;
 
+  const dotsHtml = urls.length > 1
+    ? `<div class="gallery-dots" id="modalGalleryDots" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:10">
+        ${urls.map((_,i) => `<div class="gallery-dot${i===0?' active':''}" onclick="modalGalleryGo(${i})" style="cursor:pointer"></div>`).join('')}
+      </div>
+      <button class="gallery-btn prev" onclick="modalGalleryPrev()" style="display:${urls.length>1?'flex':'none'}">&#8249;</button>
+      <button class="gallery-btn next" onclick="modalGalleryNext()" style="display:${urls.length>1?'flex':'none'}">&#8250;</button>`
+    : '';
+
+  const thumbsHtml = urls.length > 1
+    ? `<div id="modalThumbs" style="display:flex;gap:6px;padding:8px 16px;overflow-x:auto;scrollbar-width:none">
+        ${urls.map((url, i) => `<img src="${url}" onclick="modalGalleryGo(${i})" style="width:52px;height:52px;object-fit:cover;border-radius:8px;cursor:pointer;opacity:${i===0?'1':'0.55'};border:2px solid ${i===0?'#cc0000':'transparent'};flex-shrink:0;transition:all 0.15s" data-thumb="${i}" />`).join('')}
+      </div>`
+    : '';
+
   document.getElementById('modalContent').innerHTML = `
-    <div class="modal-media-wrap">${mediaHtml}</div>
+    <div class="modal-media-wrap" style="position:relative">${mediaHtml}${dotsHtml}</div>
+    ${thumbsHtml}
     <div class="modal-body">
       <div class="modal-cat-tag">${cat.label}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
       <div class="modal-name">${p.name}</div>
@@ -2859,41 +2875,43 @@ async function publishProduct() {
 
   const btn = document.getElementById('publishBtn');
   btn.disabled = true;
-  btn.textContent = 'Uploading photo…';
 
   try {
-    // Step 1: Upload first photo only (keep it simple)
-    const file = mediaFiles[0];
-    const ext = file.name.split('.').pop().toLowerCase();
-    const fileName = 'product_' + Date.now() + '.' + ext;
+    // Upload ALL photos (not just the first one)
+    const photoUrls = [];
+    for (let i = 0; i < mediaFiles.length; i++) {
+      const file = mediaFiles[i];
+      btn.textContent = 'Uploading photo ' + (i + 1) + ' of ' + mediaFiles.length + '…';
+      const ext = file.name.split('.').pop().toLowerCase();
+      const fileName = 'product_' + Date.now() + '_' + i + '.' + ext;
 
-    const formData = new FormData();
-    formData.append('', file);
+      const uploadUrl = SUPABASE_URL + '/storage/v1/object/redhotdealz-media/' + fileName;
+      const uploadRes = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_ANON,
+          'Authorization': 'Bearer ' + SUPABASE_ANON,
+          'x-upsert': 'true',
+          'Content-Type': file.type
+        },
+        body: file
+      });
 
-    const uploadUrl = SUPABASE_URL + '/storage/v1/object/redhotdealz-media/' + fileName;
-    const uploadRes = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_ANON,
-        'Authorization': 'Bearer ' + SUPABASE_ANON,
-        'x-upsert': 'true',
-        'Content-Type': file.type
-      },
-      body: file
-    });
+      if (!uploadRes.ok) {
+        const err = await uploadRes.text();
+        alert('Photo ' + (i + 1) + ' upload failed: ' + err);
+        btn.disabled = false;
+        btn.textContent = 'Publish to Store';
+        return;
+      }
 
-    if (!uploadRes.ok) {
-      const err = await uploadRes.text();
-      alert('Photo upload failed: ' + err);
-      btn.disabled = false;
-      btn.textContent = 'Publish to Store';
-      return;
+      const photoUrl = SUPABASE_URL + '/storage/v1/object/public/redhotdealz-media/' + fileName;
+      photoUrls.push(photoUrl);
     }
 
-    const photoUrl = SUPABASE_URL + '/storage/v1/object/public/redhotdealz-media/' + fileName;
     btn.textContent = 'Saving product…';
 
-    // Step 2: Save product
+    // Step 2: Save product with ALL photo URLs
     const product = {
       name: name,
       brand: brand,
@@ -2901,7 +2919,7 @@ async function publishProduct() {
       price: price,
       retail_price: retail,
       description: desc,
-      media_urls: [photoUrl],
+      media_urls: photoUrls,
       published: true,
       hot_deal: isHot,
       sold: false
@@ -4484,6 +4502,29 @@ function handleURLOnLoad() {
 
 // INIT
 loadSupabaseThenInit();
+
+let _modalGalleryIdx = 0;
+function modalGalleryGo(idx) {
+  const slides = document.querySelectorAll('.gallery-slide');
+  const dots = document.querySelectorAll('#modalGalleryDots .gallery-dot');
+  const thumbs = document.querySelectorAll('#modalThumbs img');
+  slides.forEach((s, i) => s.style.display = i === idx ? 'block' : 'none');
+  dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+  thumbs.forEach((t, i) => {
+    t.style.opacity = i === idx ? '1' : '0.55';
+    t.style.border = i === idx ? '2px solid #cc0000' : '2px solid transparent';
+  });
+  _modalGalleryIdx = idx;
+}
+function modalGalleryPrev() {
+  const slides = document.querySelectorAll('.gallery-slide');
+  modalGalleryGo(_modalGalleryIdx > 0 ? _modalGalleryIdx - 1 : slides.length - 1);
+}
+function modalGalleryNext() {
+  const slides = document.querySelectorAll('.gallery-slide');
+  modalGalleryGo(_modalGalleryIdx < slides.length - 1 ? _modalGalleryIdx + 1 : 0);
+}
 </script>
 </body>
 </html>
+
