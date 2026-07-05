@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <!-- build:1782706467 -->
 <!-- v20260628092500 -->
 <!-- RedHotDealz v2.1 - Supabase connected -->
@@ -2480,30 +2480,23 @@ function openModal(id) {
   const discount = p.retail_price ? Math.round((1 - p.price / p.retail_price) * 100) : null;
   const savings = p.retail_price ? (p.retail_price - p.price).toFixed(2) : null;
 
-  // Amazon-style gallery
+  // Gallery: main image + horizontal thumbnails
   const _imgs = (p.media_urls && p.media_urls.length) ? p.media_urls : [];
-  const _mainSrc = _imgs.length ? _imgs[0] : '';
 
   const _mainHtml = _imgs.length
     ? (_imgs[0].match(/\.(mp4|mov|webm)$/i)
-        ? `<video src="${_imgs[0]}" controls id="rhdMainImg" style="width:100%;max-height:320px;object-fit:cover;border-radius:20px 20px 0 0;background:#f5f5f5"></video>`
-        : `<img src="${_imgs[0]}" id="rhdMainImg" alt="${p.name}" onclick="rhdExpand(this.src)" style="width:100%;max-height:320px;object-fit:cover;border-radius:20px 20px 0 0;cursor:zoom-in;display:block;background:#f5f5f5" />`)
+        ? `<video src="${_imgs[0]}" controls id="rhdMain" style="width:100%;max-height:320px;object-fit:cover;border-radius:20px 20px 0 0"></video>`
+        : `<img src="${_imgs[0]}" id="rhdMain" alt="${p.name}" onclick="rhdExpand(this.src)" style="width:100%;max-height:320px;object-fit:cover;border-radius:20px 20px 0 0;cursor:zoom-in;display:block" />`)
     : `<div style="height:220px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0;background:#f9f9f9">${cat.icon}</div>`;
 
   const _thumbsHtml = _imgs.length > 1
-    ? `<div id="rhdThumbs" style="display:flex;gap:8px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;border-bottom:1px solid #f0f0f0">
-        ${_imgs.map((url, i) => url.match(/\.(mp4|mov|webm)$/i)
-          ? `<div onclick="rhdThumb(this,'${url}')" data-src="${url}" style="width:58px;height:58px;flex-shrink:0;border-radius:8px;overflow:hidden;border:2px solid ${i===0?'#cc0000':'#e5e7eb'};cursor:pointer;opacity:${i===0?'1':'0.7'};transition:all 0.15s;display:flex;align-items:center;justify-content:center;background:#000"><svg width="20" height="20" fill="white" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></div>`
-          : `<img src="${url}" onclick="rhdThumb(this,'${url}')" data-src="${url}" style="width:58px;height:58px;flex-shrink:0;border-radius:8px;object-fit:cover;border:2px solid ${i===0?'#cc0000':'#e5e7eb'};cursor:pointer;opacity:${i===0?'1':'0.7'};transition:all 0.15s" />`
-        ).join('')}
+    ? `<div style="display:flex;gap:8px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #f0f0f0">
+        ${_imgs.map((url, i) => `<img src="${url}" onclick="rhdSwap(this,'${url}')" style="width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer;border:2px solid ${i===0?'#cc0000':'#e5e7eb'};opacity:${i===0?'1':'0.65'};transition:all 0.15s" />`).join('')}
       </div>`
     : '';
 
   document.getElementById('modalContent').innerHTML = `
-    <div style="position:relative">
-      ${_mainHtml}
-      ${_imgs.length > 1 ? `<div style="position:absolute;bottom:10px;right:12px;background:rgba(0,0,0,0.5);color:white;font-size:11px;font-weight:700;padding:3px 8px;border-radius:12px">${_imgs.length} photos</div>` : ''}
-    </div>
+    <div style="position:relative">${_mainHtml}</div>
     ${_thumbsHtml}
     <div class="modal-body">
       <div class="modal-cat-tag">${cat.label}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
@@ -4502,38 +4495,47 @@ function handleURLOnLoad() {
 loadSupabaseThenInit();
 </script>
 <script>
-/* ── RHD Amazon-style Gallery ── */
-function rhdThumb(el, url) {
-  // Swap main image
-  var main = document.getElementById('rhdMainImg');
-  if (main) {
-    if (main.tagName === 'IMG') {
-      main.src = url;
-    } else if (main.tagName === 'VIDEO') {
-      main.src = url;
-    }
-  }
-  // Update thumbnail borders
-  var thumbs = document.querySelectorAll('#rhdThumbs img, #rhdThumbs div[data-src]');
+/* RHD Gallery */
+function rhdSwap(el, url) {
+  var main = document.getElementById('rhdMain');
+  if (main) main.src = url;
+  var thumbs = document.querySelectorAll('[onclick*="rhdSwap"]');
   thumbs.forEach(function(t) {
-    var isActive = t.getAttribute('data-src') === url;
+    var isActive = t.getAttribute('src') === url;
     t.style.border = isActive ? '2px solid #cc0000' : '2px solid #e5e7eb';
-    t.style.opacity = isActive ? '1' : '0.7';
+    t.style.opacity = isActive ? '1' : '0.65';
   });
 }
 
 function rhdExpand(url) {
+  // Remove existing lightbox if any
+  var existing = document.getElementById('rhdLightbox');
+  if (existing) existing.remove();
+
+  // Create overlay - sits on top of modal, not full browser
   var lb = document.createElement('div');
-  lb.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:99999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px';
-  lb.onclick = function() { document.body.removeChild(lb); };
+  lb.id = 'rhdLightbox';
+  lb.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
+
+  // Image
   var img = document.createElement('img');
   img.src = url;
-  img.style.cssText = 'max-width:95vw;max-height:92vh;border-radius:12px;object-fit:contain';
+  img.style.cssText = 'max-width:88vw;max-height:80vh;border-radius:14px;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,0.5)';
+
+  // X button top right
+  var xBtn = document.createElement('button');
+  xBtn.innerHTML = '&times;';
+  xBtn.style.cssText = 'position:fixed;top:20px;right:20px;width:42px;height:42px;border-radius:50%;background:white;border:none;font-size:26px;font-weight:800;cursor:pointer;color:#222;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.25);z-index:100000;line-height:1';
+  xBtn.onclick = function(e) { e.stopPropagation(); lb.remove(); };
+
+  // Click backdrop to close too
+  lb.onclick = function() { lb.remove(); };
+  img.onclick = function(e) { e.stopPropagation(); }; // don't close when clicking image
+
   lb.appendChild(img);
+  lb.appendChild(xBtn);
   document.body.appendChild(lb);
 }
 </script>
-<!-- deploy trigger --></body>
+</body>
 </html>
-
-
