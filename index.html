@@ -1291,6 +1291,12 @@
       <span class="menu-arrow">›</span>
     </button>
 
+    <!-- New Arrivals -->
+    <button class="menu-item" onclick="showNewArrivalsView();closeMenu()">
+      <span>🆕 New Arrivals</span>
+      <span class="menu-arrow">›</span>
+    </button>
+
     <!-- Categories (expandable) -->
     <button class="menu-item" onclick="toggleCatMenu()" id="catMenuBtn">
       Categories <span class="menu-arrow" id="catMenuArrow">›</span>
@@ -1590,6 +1596,17 @@
               <label class="admin-label">Units Available</label>
               <input class="admin-input" type="number" id="uploadStock" placeholder="e.g. 3" min="1" value="1" />
               <div class="admin-hint">How many units do you have to sell?</div>
+            </div>
+            <div class="admin-field">
+              <label class="admin-label">Sizes Available <span style="color:#aaa;font-weight:400;font-size:11px;text-transform:none">(optional — for fashion, shoes, apparel)</span></label>
+              <input class="admin-input" type="text" id="uploadSizes" placeholder="e.g. XS, S, M, L, XL  or  6, 7, 8, 9, 10  or  32x32, 34x34" />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px" id="sizePresets">
+                <button type="button" onclick="setSizePreset('XS,S,M,L,XL,XXL')" style="padding:4px 10px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:12px;cursor:pointer;font-weight:600">Clothing</button>
+                <button type="button" onclick="setSizePreset('6,6.5,7,7.5,8,8.5,9,9.5,10,10.5,11,12')" style="padding:4px 10px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:12px;cursor:pointer;font-weight:600">Shoes (US)</button>
+                <button type="button" onclick="setSizePreset('28x30,30x30,32x32,34x32,36x34')" style="padding:4px 10px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:12px;cursor:pointer;font-weight:600">Jeans</button>
+                <button type="button" onclick="setSizePreset('One Size')" style="padding:4px 10px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:12px;cursor:pointer;font-weight:600">One Size</button>
+              </div>
+              <div class="admin-hint">Comma-separated sizes. Leave blank if not applicable.</div>
             </div>
             <div class="admin-field">
               <label class="admin-label">Color <span style="color:#aaa;font-weight:400;font-size:11px;text-transform:none">(optional)</span></label>
@@ -2104,6 +2121,7 @@ let supabase = null;
 let isSupabaseConfigured = false;
 
 function initSupabase() {
+  loadCart(); // Restore cart from previous session
   if (SUPABASE_URL === 'YOUR_SUPABASE_URL' || SUPABASE_ANON === 'YOUR_SUPABASE_ANON_KEY') {
     // Not configured yet — run in demo mode immediately
     return;
@@ -2284,6 +2302,22 @@ function renderPagination(current, total, totalItems) {
 }
 
 
+function showNewArrivalsView() {
+  setURL('new-arrivals');
+  document.title = 'New Arrivals | RedHotDealz';
+  isHomeView = false;
+  const arrivals = [...allProducts]
+    .filter(p => !p._hideFromStore && !p.sold)
+    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+    .slice(0, 30);
+  document.getElementById('sectionTitle').textContent = '🆕 New Arrivals';
+  document.getElementById('sectionCount').textContent = arrivals.length
+    ? arrivals.length + ' new product' + (arrivals.length !== 1 ? 's' : '')
+    : '';
+  renderGrid(arrivals);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function showHotDealsView() {
   activeCategory = 'hot';
   isHomeView = false;
@@ -2347,7 +2381,7 @@ function renderGrid(products) {
         ${soldStamp}
       </div>
       <div class="card-body">
-        <div class="card-cat-label">${cat.label}${p.brand ? ` · <span style="font-weight:700;color:#cc0000">${p.brand}</span>` : ""}${p.condition ? ` · ${p.condition}` : ""}${p.color ? ` · <span style="display:inline-flex;align-items:center;gap:3px">${p.color}</span>` : ""}</div>
+        <div class="card-cat-label">${cat.label}${p.condition ? ` · ${p.condition}` : ""}${p.color ? ` · <span style="display:inline-flex;align-items:center;gap:3px">${p.color}</span>` : ""}</div>
         <div class="card-name">${p.name}</div>
         <div class="card-prices">
           <div class="card-price">$${Number(p.price).toFixed(2)}</div>
@@ -2480,25 +2514,17 @@ function openModal(id) {
   const discount = p.retail_price ? Math.round((1 - p.price / p.retail_price) * 100) : null;
   const savings = p.retail_price ? (p.retail_price - p.price).toFixed(2) : null;
 
-  const _imgs = (p.media_urls && p.media_urls.length) ? p.media_urls : [];
-
-  const _mainHtml = _imgs.length
-    ? (_imgs[0].match(/\.(mp4|mov|webm)$/i)
-        ? `<video src="${_imgs[0]}" controls id="rhdMain" style="width:100%;max-height:320px;object-fit:cover;border-radius:20px 20px 0 0"></video>`
-        : `<img src="${_imgs[0]}" id="rhdMain" alt="${p.name}" onclick="rhdExpand(this.src)" style="width:100%;max-height:320px;object-fit:cover;border-radius:20px 20px 0 0;cursor:zoom-in;display:block" />`)
-    : `<div style="height:220px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0;background:#f9f9f9">${cat.icon}</div>`;
-
-  const _thumbsHtml = _imgs.length > 1
-    ? `<div style="display:flex;gap:8px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;border-bottom:1px solid #f0f0f0">
-        ${_imgs.map((url, i) => `<img src="${url}" onclick="rhdSwap(this,'${url}')" style="width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer;border:2px solid ${i===0?'#cc0000':'#e5e7eb'};opacity:${i===0?'1':'0.65'};transition:all 0.15s" />`).join('')}
-      </div>`
-    : '';
+  const mediaHtml = p.media_urls && p.media_urls.length
+    ? p.media_urls.map(url => url.match(/\.(mp4|mov|webm)$/i)
+        ? `<video src="${url}" controls class="modal-media" style="border-radius:20px 20px 0 0"></video>`
+        : `<img src="${url}" alt="${p.name}" class="modal-media" />`
+      ).join('')
+    : `<div class="modal-media" style="height:200px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0">${cat.icon}</div>`;
 
   document.getElementById('modalContent').innerHTML = `
-    <div style="position:relative">${_mainHtml}</div>
-    ${_thumbsHtml}
+    <div class="modal-media-wrap">${mediaHtml}</div>
     <div class="modal-body">
-      <div class="modal-cat-tag">${cat.label}${p.brand ? `&nbsp;·&nbsp;<span style="font-weight:800;color:#cc0000">${p.brand}</span>` : ""}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
+      <div class="modal-cat-tag">${cat.label}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
       <div class="modal-name">${p.name}</div>
       <div class="modal-prices">
         <div class="modal-price">$${Number(p.price).toFixed(2)}</div>
@@ -2506,6 +2532,14 @@ function openModal(id) {
         ${discount ? `<div class="modal-save">Save ${discount}% ($${savings})</div>` : ''}
       </div>
       ${p.description ? `<div class="modal-desc">${p.description}</div>` : ''}
+      ${p.sizes && p.sizes.length ? `
+        <div style="margin:12px 0 4px">
+          <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em">Select Size</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px" id="sizeSelector_${p.id}">
+            ${p.sizes.map((sz, i) => `<button onclick="selectSize(this,'${sz}',${p.id})" style="padding:7px 14px;border-radius:8px;border:1.5px solid ${i===0?'#cc0000':'#e5e7eb'};background:${i===0?'#fff0f0':'white'};font-size:13px;font-weight:700;cursor:pointer;color:${i===0?'#cc0000':'#374151'};transition:all 0.15s">${sz}</button>`).join('')}
+          </div>
+          <div id="selectedSize_${p.id}" style="font-size:12px;color:#6b7280;margin-top:6px">Selected: <strong style="color:#cc0000">${p.sizes[0]}</strong></div>
+        </div>` : ''}
       <div class="modal-divider"></div>
       <div class="order-title">Place Your Order</div>
       <div class="order-form" id="orderForm">
@@ -2850,9 +2884,6 @@ async function publishProduct() {
     if (!custom) { alert('Please enter a custom category name.'); return; }
     // Save as lowercase with underscores e.g. "Auto Parts" → "auto_parts"
     category = custom.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
-    // Persist this custom category for future listings
-    const label = custom.replace(/\b\w/g, l => l.toUpperCase());
-    saveCustomCategory(category, label);
   }
   const name      = document.getElementById('uploadName').value.trim();
   const brand     = document.getElementById('uploadBrand').value.trim();
@@ -2861,6 +2892,7 @@ async function publishProduct() {
   const desc      = document.getElementById('uploadDesc').value.trim();
   const isHot     = document.getElementById('uploadHotDeal').checked;
   const color     = document.getElementById('uploadColor') ? document.getElementById('uploadColor').value.trim() : '';
+  const sizes     = document.getElementById('uploadSizes') ? document.getElementById('uploadSizes').value.trim() : '';
 
   // Validate required fields
   if (!category) { alert('Please choose a category.'); return; }
@@ -2915,6 +2947,7 @@ async function publishProduct() {
       media_urls: [photoUrl],
       published: true,
       hot_deal: isHot,
+      sizes: sizes ? sizes.split(',').map(s => s.trim()).filter(Boolean) : [],
       sold: false
     };
 
@@ -2985,47 +3018,6 @@ function handleCategoryChange(val) {
     wrap.style.display = 'none';
     input.value = '';
   }
-}
-
-function getCustomCategories() {
-  try { return JSON.parse(localStorage.getItem('rhd_custom_cats') || '[]'); } catch(e) { return []; }
-}
-
-function saveCustomCategory(catId, label) {
-  const cats = getCustomCategories();
-  if (!cats.find(c => c.id === catId)) {
-    cats.push({ id: catId, label: label });
-    localStorage.setItem('rhd_custom_cats', JSON.stringify(cats));
-  }
-}
-
-function populateAdminCategorySelect() {
-  const sel = document.getElementById('uploadCategory');
-  if (!sel) return;
-  // Clear existing options except first two (placeholder + divider)
-  while (sel.options.length > 2) sel.remove(2);
-  // Add standard categories
-  CATEGORIES.filter(c => c.id !== 'other').forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c.id; opt.textContent = c.label;
-    sel.appendChild(opt);
-  });
-  // Add saved custom categories
-  const customs = getCustomCategories();
-  if (customs.length) {
-    const divider = document.createElement('option');
-    divider.disabled = true; divider.textContent = '── My Categories ──';
-    sel.appendChild(divider);
-    customs.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c.id; opt.textContent = c.label;
-      sel.appendChild(opt);
-    });
-  }
-  // Add Other at end
-  const other = document.createElement('option');
-  other.value = 'other'; other.textContent = 'Other (create new)';
-  sel.appendChild(other);
 }
 
 function saveDraft() {
@@ -3329,6 +3321,20 @@ function showToast(msg, type = '') {
 /* ════════════════════════════════════════════════
    CART STATE & FUNCTIONS
 ═══════════════════════════════════════════════════ */
+// Cart persistence — save & restore from localStorage
+function saveCart() {
+  try { localStorage.setItem('rhd_cart', JSON.stringify(cart)); } catch(e) {}
+}
+function loadCart() {
+  try {
+    const saved = localStorage.getItem('rhd_cart');
+    if (saved) {
+      cart = JSON.parse(saved) || [];
+      updateCartUI();
+    }
+  } catch(e) { cart = []; }
+}
+
 let cart = []; // { id, name, price, qty, image }
 
 function addToCart(productId) {
@@ -3348,6 +3354,7 @@ function addToCart(productId) {
     });
   }
   updateCartUI();
+  saveCart();
   showToast(`"${p.name}" added to cart`, 'success');
 }
 
@@ -3355,6 +3362,7 @@ function removeFromCart(productId) {
   cart = cart.filter(x => x.id !== productId);
   updateCartUI();
   renderCartItems();
+  saveCart();
 }
 
 function changeQty(productId, delta) {
@@ -3364,6 +3372,7 @@ function changeQty(productId, delta) {
   if (item.qty <= 0) { removeFromCart(productId); return; }
   updateCartUI();
   renderCartItems();
+  saveCart();
 }
 
 function updateCartUI() {
@@ -4538,36 +4547,30 @@ function handleURLOnLoad() {
 loadSupabaseThenInit();
 </script>
 <script>
-/* ── RHD Gallery & Lightbox ── */
-function rhdSwap(el, url) {
-  var main = document.getElementById('rhdMain');
-  if (main) { main.src = url; main.onclick = function(){ rhdExpand(url); }; }
-  document.querySelectorAll('[onclick*="rhdSwap"]').forEach(function(t) {
-    var active = t.getAttribute('src') === url;
-    t.style.border = active ? '2px solid #cc0000' : '2px solid #e5e7eb';
-    t.style.opacity = active ? '1' : '0.65';
-  });
+function selectSize(btn, size, productId) {
+  // Update button styles
+  const container = document.getElementById('sizeSelector_' + productId);
+  if (container) {
+    container.querySelectorAll('button').forEach(function(b) {
+      b.style.border = '1.5px solid #e5e7eb';
+      b.style.background = 'white';
+      b.style.color = '#374151';
+    });
+  }
+  btn.style.border = '1.5px solid #cc0000';
+  btn.style.background = '#fff0f0';
+  btn.style.color = '#cc0000';
+  // Update label
+  var label = document.getElementById('selectedSize_' + productId);
+  if (label) label.innerHTML = 'Selected: <strong style="color:#cc0000">' + size + '</strong>';
+  // Store selected size on the product for cart
+  var p = allProducts.find(function(x){ return x.id === productId; });
+  if (p) p._selectedSize = size;
 }
 
-function rhdExpand(url) {
-  var existing = document.getElementById('rhdLightbox');
-  if (existing) existing.remove();
-  var lb = document.createElement('div');
-  lb.id = 'rhdLightbox';
-  lb.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
-  var img = document.createElement('img');
-  img.src = url;
-  img.style.cssText = 'max-width:88vw;max-height:80vh;border-radius:14px;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,0.5)';
-  img.onclick = function(e){ e.stopPropagation(); };
-  var xBtn = document.createElement('button');
-  xBtn.innerHTML = '&times;';
-  xBtn.title = 'Close';
-  xBtn.style.cssText = 'position:fixed;top:18px;right:18px;width:44px;height:44px;border-radius:50%;background:white;border:none;font-size:28px;font-weight:800;cursor:pointer;color:#222;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.3);z-index:100000;line-height:1';
-  xBtn.onclick = function(e){ e.stopPropagation(); lb.remove(); };
-  lb.onclick = function(){ lb.remove(); };
-  lb.appendChild(img);
-  lb.appendChild(xBtn);
-  document.body.appendChild(lb);
+function setSizePreset(val) {
+  var el = document.getElementById('uploadSizes');
+  if (el) el.value = val;
 }
 </script>
 </body>
