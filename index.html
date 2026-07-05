@@ -2347,7 +2347,7 @@ function renderGrid(products) {
         ${soldStamp}
       </div>
       <div class="card-body">
-        <div class="card-cat-label">${cat.label}${p.condition ? ` · ${p.condition}` : ""}${p.color ? ` · <span style="display:inline-flex;align-items:center;gap:3px">${p.color}</span>` : ""}</div>
+        <div class="card-cat-label">${cat.label}${p.brand ? ` · <span style="font-weight:700;color:#cc0000">${p.brand}</span>` : ""}${p.condition ? ` · ${p.condition}` : ""}${p.color ? ` · <span style="display:inline-flex;align-items:center;gap:3px">${p.color}</span>` : ""}</div>
         <div class="card-name">${p.name}</div>
         <div class="card-prices">
           <div class="card-price">$${Number(p.price).toFixed(2)}</div>
@@ -2480,7 +2480,6 @@ function openModal(id) {
   const discount = p.retail_price ? Math.round((1 - p.price / p.retail_price) * 100) : null;
   const savings = p.retail_price ? (p.retail_price - p.price).toFixed(2) : null;
 
-  // Gallery: main image + horizontal thumbnails
   const _imgs = (p.media_urls && p.media_urls.length) ? p.media_urls : [];
 
   const _mainHtml = _imgs.length
@@ -2490,7 +2489,7 @@ function openModal(id) {
     : `<div style="height:220px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0;background:#f9f9f9">${cat.icon}</div>`;
 
   const _thumbsHtml = _imgs.length > 1
-    ? `<div style="display:flex;gap:8px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #f0f0f0">
+    ? `<div style="display:flex;gap:8px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;border-bottom:1px solid #f0f0f0">
         ${_imgs.map((url, i) => `<img src="${url}" onclick="rhdSwap(this,'${url}')" style="width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer;border:2px solid ${i===0?'#cc0000':'#e5e7eb'};opacity:${i===0?'1':'0.65'};transition:all 0.15s" />`).join('')}
       </div>`
     : '';
@@ -2499,7 +2498,7 @@ function openModal(id) {
     <div style="position:relative">${_mainHtml}</div>
     ${_thumbsHtml}
     <div class="modal-body">
-      <div class="modal-cat-tag">${cat.label}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
+      <div class="modal-cat-tag">${cat.label}${p.brand ? `&nbsp;·&nbsp;<span style="font-weight:800;color:#cc0000">${p.brand}</span>` : ""}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
       <div class="modal-name">${p.name}</div>
       <div class="modal-prices">
         <div class="modal-price">$${Number(p.price).toFixed(2)}</div>
@@ -2851,6 +2850,9 @@ async function publishProduct() {
     if (!custom) { alert('Please enter a custom category name.'); return; }
     // Save as lowercase with underscores e.g. "Auto Parts" → "auto_parts"
     category = custom.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+    // Persist this custom category for future listings
+    const label = custom.replace(/\b\w/g, l => l.toUpperCase());
+    saveCustomCategory(category, label);
   }
   const name      = document.getElementById('uploadName').value.trim();
   const brand     = document.getElementById('uploadBrand').value.trim();
@@ -2983,6 +2985,47 @@ function handleCategoryChange(val) {
     wrap.style.display = 'none';
     input.value = '';
   }
+}
+
+function getCustomCategories() {
+  try { return JSON.parse(localStorage.getItem('rhd_custom_cats') || '[]'); } catch(e) { return []; }
+}
+
+function saveCustomCategory(catId, label) {
+  const cats = getCustomCategories();
+  if (!cats.find(c => c.id === catId)) {
+    cats.push({ id: catId, label: label });
+    localStorage.setItem('rhd_custom_cats', JSON.stringify(cats));
+  }
+}
+
+function populateAdminCategorySelect() {
+  const sel = document.getElementById('uploadCategory');
+  if (!sel) return;
+  // Clear existing options except first two (placeholder + divider)
+  while (sel.options.length > 2) sel.remove(2);
+  // Add standard categories
+  CATEGORIES.filter(c => c.id !== 'other').forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = c.label;
+    sel.appendChild(opt);
+  });
+  // Add saved custom categories
+  const customs = getCustomCategories();
+  if (customs.length) {
+    const divider = document.createElement('option');
+    divider.disabled = true; divider.textContent = '── My Categories ──';
+    sel.appendChild(divider);
+    customs.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id; opt.textContent = c.label;
+      sel.appendChild(opt);
+    });
+  }
+  // Add Other at end
+  const other = document.createElement('option');
+  other.value = 'other'; other.textContent = 'Other (create new)';
+  sel.appendChild(other);
 }
 
 function saveDraft() {
@@ -4495,43 +4538,33 @@ function handleURLOnLoad() {
 loadSupabaseThenInit();
 </script>
 <script>
-/* RHD Gallery */
+/* ── RHD Gallery & Lightbox ── */
 function rhdSwap(el, url) {
   var main = document.getElementById('rhdMain');
-  if (main) main.src = url;
-  var thumbs = document.querySelectorAll('[onclick*="rhdSwap"]');
-  thumbs.forEach(function(t) {
-    var isActive = t.getAttribute('src') === url;
-    t.style.border = isActive ? '2px solid #cc0000' : '2px solid #e5e7eb';
-    t.style.opacity = isActive ? '1' : '0.65';
+  if (main) { main.src = url; main.onclick = function(){ rhdExpand(url); }; }
+  document.querySelectorAll('[onclick*="rhdSwap"]').forEach(function(t) {
+    var active = t.getAttribute('src') === url;
+    t.style.border = active ? '2px solid #cc0000' : '2px solid #e5e7eb';
+    t.style.opacity = active ? '1' : '0.65';
   });
 }
 
 function rhdExpand(url) {
-  // Remove existing lightbox if any
   var existing = document.getElementById('rhdLightbox');
   if (existing) existing.remove();
-
-  // Create overlay - sits on top of modal, not full browser
   var lb = document.createElement('div');
   lb.id = 'rhdLightbox';
-  lb.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
-
-  // Image
+  lb.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
   var img = document.createElement('img');
   img.src = url;
   img.style.cssText = 'max-width:88vw;max-height:80vh;border-radius:14px;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,0.5)';
-
-  // X button top right
+  img.onclick = function(e){ e.stopPropagation(); };
   var xBtn = document.createElement('button');
   xBtn.innerHTML = '&times;';
-  xBtn.style.cssText = 'position:fixed;top:20px;right:20px;width:42px;height:42px;border-radius:50%;background:white;border:none;font-size:26px;font-weight:800;cursor:pointer;color:#222;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.25);z-index:100000;line-height:1';
-  xBtn.onclick = function(e) { e.stopPropagation(); lb.remove(); };
-
-  // Click backdrop to close too
-  lb.onclick = function() { lb.remove(); };
-  img.onclick = function(e) { e.stopPropagation(); }; // don't close when clicking image
-
+  xBtn.title = 'Close';
+  xBtn.style.cssText = 'position:fixed;top:18px;right:18px;width:44px;height:44px;border-radius:50%;background:white;border:none;font-size:28px;font-weight:800;cursor:pointer;color:#222;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.3);z-index:100000;line-height:1';
+  xBtn.onclick = function(e){ e.stopPropagation(); lb.remove(); };
+  lb.onclick = function(){ lb.remove(); };
   lb.appendChild(img);
   lb.appendChild(xBtn);
   document.body.appendChild(lb);
