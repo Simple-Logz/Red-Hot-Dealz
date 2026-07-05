@@ -1291,12 +1291,6 @@
       <span class="menu-arrow">›</span>
     </button>
 
-    <!-- New Arrivals -->
-    <button class="menu-item" onclick="showNewArrivalsView();closeMenu()">
-      <span>🆕 New Arrivals</span>
-      <span class="menu-arrow">›</span>
-    </button>
-
     <!-- Categories (expandable) -->
     <button class="menu-item" onclick="toggleCatMenu()" id="catMenuBtn">
       Categories <span class="menu-arrow" id="catMenuArrow">›</span>
@@ -1598,17 +1592,6 @@
               <div class="admin-hint">How many units do you have to sell?</div>
             </div>
             <div class="admin-field">
-              <label class="admin-label">Sizes Available <span style="color:#aaa;font-weight:400;font-size:11px;text-transform:none">(optional — for fashion, shoes, apparel)</span></label>
-              <input class="admin-input" type="text" id="uploadSizes" placeholder="e.g. XS, S, M, L, XL  or  6, 7, 8, 9, 10  or  32x32, 34x34" />
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px" id="sizePresets">
-                <button type="button" onclick="setSizePreset('XS,S,M,L,XL,XXL')" style="padding:4px 10px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:12px;cursor:pointer;font-weight:600">Clothing</button>
-                <button type="button" onclick="setSizePreset('6,6.5,7,7.5,8,8.5,9,9.5,10,10.5,11,12')" style="padding:4px 10px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:12px;cursor:pointer;font-weight:600">Shoes (US)</button>
-                <button type="button" onclick="setSizePreset('28x30,30x30,32x32,34x32,36x34')" style="padding:4px 10px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:12px;cursor:pointer;font-weight:600">Jeans</button>
-                <button type="button" onclick="setSizePreset('One Size')" style="padding:4px 10px;border-radius:6px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:12px;cursor:pointer;font-weight:600">One Size</button>
-              </div>
-              <div class="admin-hint">Comma-separated sizes. Leave blank if not applicable.</div>
-            </div>
-            <div class="admin-field">
               <label class="admin-label">Color <span style="color:#aaa;font-weight:400;font-size:11px;text-transform:none">(optional)</span></label>
               <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
                 <input class="admin-input" type="text" id="uploadColor" placeholder="e.g. Black, Red, Space Gray, Multi-color…" style="flex:1;min-width:180px" />
@@ -1631,7 +1614,8 @@
             </div>
             <div class="admin-field">
               <label class="admin-label">Description</label>
-              <textarea class="admin-input admin-textarea" id="uploadDesc" placeholder="Describe the product — what it is, condition, what's included…"></textarea>
+              <textarea class="admin-input admin-textarea" id="uploadDesc" placeholder="Describe the product — what it is, condition, what's included…" style="min-height:160px;line-height:1.7"></textarea>
+              <div class="admin-hint" style="margin-top:6px">💡 Press Enter to start a new paragraph — formatting is preserved exactly as you type it.</div>
             </div>
           </div>
         </div>
@@ -1911,7 +1895,8 @@
       </div>
       <div class="admin-field" style="margin-bottom:14px">
         <label class="admin-label">Description</label>
-        <textarea class="admin-input admin-textarea" id="editDesc" style="min-height:80px"></textarea>
+        <textarea class="admin-input admin-textarea" id="editDesc" style="min-height:160px;line-height:1.7"></textarea>
+        <div class="admin-hint" style="margin-top:6px">💡 Press Enter to start a new paragraph — formatting is preserved.</div>
       </div>
       <div class="admin-field" style="margin-bottom:14px">
         <label class="admin-label">Condition</label>
@@ -2121,7 +2106,6 @@ let supabase = null;
 let isSupabaseConfigured = false;
 
 function initSupabase() {
-  loadCart(); // Restore cart from previous session
   if (SUPABASE_URL === 'YOUR_SUPABASE_URL' || SUPABASE_ANON === 'YOUR_SUPABASE_ANON_KEY') {
     // Not configured yet — run in demo mode immediately
     return;
@@ -2301,22 +2285,6 @@ function renderPagination(current, total, totalItems) {
   wrap.innerHTML = btns;
 }
 
-
-function showNewArrivalsView() {
-  setURL('new-arrivals');
-  document.title = 'New Arrivals | RedHotDealz';
-  isHomeView = false;
-  const arrivals = [...allProducts]
-    .filter(p => !p._hideFromStore && !p.sold)
-    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
-    .slice(0, 30);
-  document.getElementById('sectionTitle').textContent = '🆕 New Arrivals';
-  document.getElementById('sectionCount').textContent = arrivals.length
-    ? arrivals.length + ' new product' + (arrivals.length !== 1 ? 's' : '')
-    : '';
-  renderGrid(arrivals);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
 
 function showHotDealsView() {
   activeCategory = 'hot';
@@ -2531,14 +2499,10 @@ function openModal(id) {
         ${p.retail_price ? `<div class="modal-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         ${discount ? `<div class="modal-save">Save ${discount}% ($${savings})</div>` : ''}
       </div>
-      ${p.description ? `<div class="modal-desc">${p.description}</div>` : ''}
-      ${p.sizes && p.sizes.length ? `
-        <div style="margin:12px 0 4px">
-          <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em">Select Size</div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px" id="sizeSelector_${p.id}">
-            ${p.sizes.map((sz, i) => `<button onclick="selectSize(this,'${sz}',${p.id})" style="padding:7px 14px;border-radius:8px;border:1.5px solid ${i===0?'#cc0000':'#e5e7eb'};background:${i===0?'#fff0f0':'white'};font-size:13px;font-weight:700;cursor:pointer;color:${i===0?'#cc0000':'#374151'};transition:all 0.15s">${sz}</button>`).join('')}
-          </div>
-          <div id="selectedSize_${p.id}" style="font-size:12px;color:#6b7280;margin-top:6px">Selected: <strong style="color:#cc0000">${p.sizes[0]}</strong></div>
+      ${p.description ? `
+        <div style="margin:16px 0 4px">
+          <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:10px">About This Product</div>
+          <div class="modal-desc" style="white-space:pre-line">${p.description}</div>
         </div>` : ''}
       <div class="modal-divider"></div>
       <div class="order-title">Place Your Order</div>
@@ -2892,7 +2856,6 @@ async function publishProduct() {
   const desc      = document.getElementById('uploadDesc').value.trim();
   const isHot     = document.getElementById('uploadHotDeal').checked;
   const color     = document.getElementById('uploadColor') ? document.getElementById('uploadColor').value.trim() : '';
-  const sizes     = document.getElementById('uploadSizes') ? document.getElementById('uploadSizes').value.trim() : '';
 
   // Validate required fields
   if (!category) { alert('Please choose a category.'); return; }
@@ -2947,7 +2910,6 @@ async function publishProduct() {
       media_urls: [photoUrl],
       published: true,
       hot_deal: isHot,
-      sizes: sizes ? sizes.split(',').map(s => s.trim()).filter(Boolean) : [],
       sold: false
     };
 
@@ -3321,20 +3283,6 @@ function showToast(msg, type = '') {
 /* ════════════════════════════════════════════════
    CART STATE & FUNCTIONS
 ═══════════════════════════════════════════════════ */
-// Cart persistence — save & restore from localStorage
-function saveCart() {
-  try { localStorage.setItem('rhd_cart', JSON.stringify(cart)); } catch(e) {}
-}
-function loadCart() {
-  try {
-    const saved = localStorage.getItem('rhd_cart');
-    if (saved) {
-      cart = JSON.parse(saved) || [];
-      updateCartUI();
-    }
-  } catch(e) { cart = []; }
-}
-
 let cart = []; // { id, name, price, qty, image }
 
 function addToCart(productId) {
@@ -3354,7 +3302,6 @@ function addToCart(productId) {
     });
   }
   updateCartUI();
-  saveCart();
   showToast(`"${p.name}" added to cart`, 'success');
 }
 
@@ -3362,7 +3309,6 @@ function removeFromCart(productId) {
   cart = cart.filter(x => x.id !== productId);
   updateCartUI();
   renderCartItems();
-  saveCart();
 }
 
 function changeQty(productId, delta) {
@@ -3372,7 +3318,6 @@ function changeQty(productId, delta) {
   if (item.qty <= 0) { removeFromCart(productId); return; }
   updateCartUI();
   renderCartItems();
-  saveCart();
 }
 
 function updateCartUI() {
@@ -4545,33 +4490,6 @@ function handleURLOnLoad() {
 
 // INIT
 loadSupabaseThenInit();
-</script>
-<script>
-function selectSize(btn, size, productId) {
-  // Update button styles
-  const container = document.getElementById('sizeSelector_' + productId);
-  if (container) {
-    container.querySelectorAll('button').forEach(function(b) {
-      b.style.border = '1.5px solid #e5e7eb';
-      b.style.background = 'white';
-      b.style.color = '#374151';
-    });
-  }
-  btn.style.border = '1.5px solid #cc0000';
-  btn.style.background = '#fff0f0';
-  btn.style.color = '#cc0000';
-  // Update label
-  var label = document.getElementById('selectedSize_' + productId);
-  if (label) label.innerHTML = 'Selected: <strong style="color:#cc0000">' + size + '</strong>';
-  // Store selected size on the product for cart
-  var p = allProducts.find(function(x){ return x.id === productId; });
-  if (p) p._selectedSize = size;
-}
-
-function setSizePreset(val) {
-  var el = document.getElementById('uploadSizes');
-  if (el) el.value = val;
-}
 </script>
 </body>
 </html>
