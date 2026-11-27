@@ -1057,7 +1057,7 @@
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
-<link rel="stylesheet" href="/storefront.css">
+<link rel="stylesheet" href="/storefront.css?v=seasonal">
 </head>
 <body>
 
@@ -1164,53 +1164,59 @@
   </div><!-- /sticky-header -->
 
   <main>
-  <section class="promo-section" id="storeHero" aria-labelledby="storeHeading">
-    <div class="promo-header">
-      <h1 id="storeHeading">Holiday shopping</h1>
-      <div class="promo-controls">
-        <button type="button" aria-label="Previous promotion" aria-controls="promoRail" onclick="scrollPromos(-1)">‹</button>
-        <button type="button" aria-label="Next promotion" aria-controls="promoRail" onclick="scrollPromos(1)">›</button>
-      </div>
+  <div id="homeCampaigns">
+  <section class="store-hero" id="storeHero" aria-labelledby="storeHeading">
+    <div class="hero-copy">
+      <h1 id="storeHeading">Good finds.<br>Better prices.</h1>
+      <p>Browse phones, laptops, home essentials and more in one place.</p>
+      <button class="hero-cta" onclick="focusCatalog()">Explore the catalog <span aria-hidden="true">↓</span></button>
     </div>
-    <div class="promo-rail" id="promoRail">
-      <article class="promo-tile promo-friday">
-        <p><time datetime="2026-11-27">November 27</time></p>
-        <h2>Black Friday</h2>
-        <p id="promoDealCopy">Up to 50% off · Offer preview</p>
-        <button type="button" onclick="showHotDealsView()">Browse deals <span aria-hidden="true">→</span></button>
-        <div class="promo-collection" aria-hidden="true">
-          <img class="promo-lead" src="/hero-laptop.webp" alt="" fetchpriority="high">
-          <img src="/featured/12022.webp" alt="">
-          <img src="/featured/12006.webp" alt="">
-        </div>
-      </article>
-      <article class="promo-tile promo-christmas">
-        <p><time datetime="2026-12-25">December 25</time></p>
-        <h2>Christmas<br>gift shop</h2>
-        <p>Tech, style and home finds</p>
-        <button type="button" onclick="filterCategory('all')">Browse gifts <span aria-hidden="true">→</span></button>
-        <div class="promo-collection" aria-hidden="true">
-          <img class="promo-lead" src="/featured/12012.webp" alt="">
-          <img src="/featured/12008.webp" alt="">
-          <img src="/featured/12002.webp" alt="">
-        </div>
-      </article>
-      <article class="promo-tile promo-newyear">
-        <p><time datetime="2027-01-01">January 1</time></p>
-        <h2>New Year promos</h2>
-        <p>Refresh your space for 2027</p>
-        <button type="button" onclick="filterCategory('home')">Browse home <span aria-hidden="true">→</span></button>
-        <div class="promo-collection" aria-hidden="true">
-          <img class="promo-lead" src="/featured/10376.webp" alt="">
-          <img src="/featured/10700.webp" alt="">
-          <img src="/featured/10132.webp" alt="">
-        </div>
-      </article>
+    <div class="hero-product" aria-hidden="true">
+      <div class="hero-orbit"></div>
+      <img src="/hero-laptop.webp" alt="" width="430" height="430" fetchpriority="high">
     </div>
   </section>
 
-<p class="catalog-notice storefront-notice" id="catalogNotice" hidden>Live inventory is temporarily unavailable. The sample listings below show example products and prices.</p>
-  <div class="shopping-shelves" id="shoppingShelves" hidden></div>
+    <section class="promo-section" aria-labelledby="promoHeading">
+      <div class="promo-header">
+        <h2 id="promoHeading">Seasonal deals</h2>
+        <div class="promo-controls">
+          <button id="promoPrev" type="button" aria-label="Previous promotion" aria-controls="promoRail" onclick="scrollPromos(-1)" disabled>‹</button>
+          <button id="promoNext" type="button" aria-label="Next promotion" aria-controls="promoRail" onclick="scrollPromos(1)">›</button>
+        </div>
+      </div>
+      <div class="promo-rail" id="promoRail" onscroll="updatePromoControls()">
+        <button class="promo-tile promo-friday" type="button" onclick="showHotDealsView()">
+          <span class="promo-date">November 27</span>
+          <strong>Black Friday</strong>
+          <span id="promoDealCopy">Up to 50% off · Offer preview</span>
+          <span class="promo-cta">Browse deals <span aria-hidden="true">→</span></span>
+          <img src="/featured/12022.webp" alt="" loading="lazy">
+        </button>
+        <button class="promo-tile promo-christmas" type="button" onclick="filterCategory('technology')">
+          <span class="promo-date">December 25</span>
+          <strong>Christmas gifts</strong>
+          <span>Tech worth unwrapping</span>
+          <span class="promo-cta">Browse tech <span aria-hidden="true">→</span></span>
+          <img src="/featured/12012.webp" alt="" loading="lazy">
+        </button>
+        <button class="promo-tile promo-newyear" type="button" onclick="filterCategory('home')">
+          <span class="promo-date">January 1</span>
+          <strong>New Year promos</strong>
+          <span>Refresh your space for 2027</span>
+          <span class="promo-cta">Browse home <span aria-hidden="true">→</span></span>
+          <img src="/featured/10376.webp" alt="" loading="lazy">
+        </button>
+        <button class="promo-tile promo-thanksgiving" type="button" onclick="filterCategory('home')">
+          <span class="promo-date">Thanksgiving weekend</span>
+          <strong>Make yourself at home</strong>
+          <span>Kitchen and home essentials</span>
+          <span class="promo-cta">Browse essentials <span aria-hidden="true">→</span></span>
+          <img src="/featured/10700.webp" alt="" loading="lazy">
+        </button>
+      </div>
+    </section>
+  </div>
 
   <!-- PRODUCTS -->
   <section class="products-section" id="catalog" aria-labelledby="sectionTitle">
@@ -1223,6 +1229,7 @@
         <button class="btn-back hidden" id="backToHome" onclick="clearSearch()">← All products</button>
       </div>
     </div>
+    <p class="catalog-notice" id="catalogNotice" hidden>Live inventory is temporarily unavailable. The sample listings below show example products and prices.</p>
     <div class="product-grid" id="productGrid">
       <div style="text-align:center;padding:60px 20px;color:#aaa;font-size:14px">Loading…</div>
     </div>
@@ -3668,14 +3675,22 @@ function scrollPromos(direction) {
   rail.scrollBy({ left: direction * step, behavior });
 }
 
+function updatePromoControls() {
+  const rail = document.getElementById('promoRail');
+  document.getElementById('promoPrev').disabled = rail.scrollLeft < 2;
+  document.getElementById('promoNext').disabled = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 2;
+}
+
+window.addEventListener('resize', updatePromoControls);
+
 function focusCatalog() {
   document.getElementById('sectionTitle').focus({ preventScroll: true });
   document.getElementById('catalog').scrollIntoView({ block: 'start' });
 }
 
 function updateCatalogView(department, title, count, showHero = false) {
-  document.getElementById('storeHero').hidden = !showHero;
-  document.getElementById('shoppingShelves').hidden = !showHero;
+  document.getElementById('homeCampaigns').hidden = !showHero;
+  if (showHero) updatePromoControls();
   document.getElementById('sectionTitle').textContent = title;
   document.getElementById('sectionCount').textContent = count + (count === 1 ? ' product' : ' products');
   document.getElementById('backToHome').classList.toggle('hidden', department === 'all');
@@ -3736,7 +3751,6 @@ function showHomeView(page) {
   const start = currentPage * limit;
 
   updateCatalogView('all', 'Shop all products', pool.length, currentPage === 0);
-  if (currentPage === 0) renderShoppingShelves(pool);
   renderGrid(pool.slice(start, start + limit));
   buildCategoryBar(allProducts);
   renderPagination(currentPage, totalPages, 'showCatalogPage');
@@ -3802,32 +3816,6 @@ function getCatMeta(catId) {
   // Custom category — format nicely
   const label = (catId || 'Other').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   return { label, icon: '' };
-}
-
-const SHOPPING_SHELVES = [
-  ['phones', 'Phones worth a look', [12022, 12012, 12010]],
-  ['fashion', 'Sneaker picks', [12006, 12008, 12009]],
-  ['technology', 'Laptops & tech', [12001, 12002, 12004, 10498]],
-  ['home', 'Home finds', [10376, 10700, 10132]]
-];
-
-function renderShoppingShelves(products) {
-  const shelves = document.getElementById('shoppingShelves');
-  shelves.innerHTML = SHOPPING_SHELVES.map(([category, title, sampleIds]) => {
-    const available = products.filter(product => product.category === category && !product.demo && product.media_urls?.[0]);
-    const featured = available.length ? available.slice(0, 6) : sampleIds
-      .map(id => products.find(product => product.id === -id && product.media_urls?.[0]))
-      .filter(Boolean);
-    if (!featured.length) return '';
-    return `<section class="shopping-shelf" aria-label="${title}">
-      <div class="shelf-heading"><h2>${title}</h2><button type="button" onclick="filterCategory('${category}')">See all <span aria-hidden="true">→</span></button></div>
-      <div class="shelf-rail">${featured.map(product => `<button class="shelf-product" type="button" onclick="openModal(${product.id})">
-        <span class="shelf-image"><img src="${product.media_urls[0]}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('Image unavailable'))"></span>
-        <span class="shelf-name">${product.name}</span>
-        <strong>${product.demo ? '<small>Sample price</small> ' : ''}$${Number(product.price).toFixed(2)}</strong>
-      </button>`).join('')}</div>
-    </section>`;
-  }).join('');
 }
 
 function renderGrid(products, emptyMessage = 'There are no products in this department yet.') {
