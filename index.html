@@ -1164,15 +1164,36 @@
   </div><!-- /sticky-header -->
 
   <main>
-  <section class="store-hero" id="storeHero" aria-labelledby="storeHeading">
-    <div class="hero-copy">
-      <h1 id="storeHeading">Good finds.<br>Better prices.</h1>
-      <p>Browse phones, laptops, home essentials and more in one place.</p>
-      <button class="hero-cta" onclick="focusCatalog()">Explore the catalog <span aria-hidden="true">↓</span></button>
+  <section class="promo-section" id="storeHero" aria-labelledby="storeHeading">
+    <div class="promo-header">
+      <h1 id="storeHeading">Holiday shopping</h1>
+      <div class="promo-controls">
+        <button type="button" aria-label="Previous promotion" aria-controls="promoRail" onclick="scrollPromos(-1)">‹</button>
+        <button type="button" aria-label="Next promotion" aria-controls="promoRail" onclick="scrollPromos(1)">›</button>
+      </div>
     </div>
-    <div class="hero-product" aria-hidden="true">
-      <div class="hero-orbit"></div>
-      <img src="/hero-laptop.webp" alt="" width="430" height="430" fetchpriority="high">
+    <div class="promo-rail" id="promoRail">
+      <article class="promo-tile promo-friday">
+        <p><time datetime="2026-11-27">November 27</time></p>
+        <h2>Black Friday</h2>
+        <p id="promoDealCopy">Up to 50% off · Offer preview</p>
+        <button type="button" onclick="showHotDealsView()">Browse deals <span aria-hidden="true">→</span></button>
+        <img src="/hero-laptop.webp" alt="" width="230" height="230" fetchpriority="high">
+      </article>
+      <article class="promo-tile promo-christmas">
+        <p><time datetime="2026-12-25">December 25</time></p>
+        <h2>Christmas<br>gift shop</h2>
+        <p>Tech, style and home finds</p>
+        <button type="button" onclick="filterCategory('all')">Browse gifts <span aria-hidden="true">→</span></button>
+        <span class="promo-art christmas-art" aria-hidden="true">✦</span>
+      </article>
+      <article class="promo-tile promo-newyear">
+        <p><time datetime="2027-01-01">January 1</time></p>
+        <h2>New Year promos</h2>
+        <p>Refresh your space for 2027</p>
+        <button type="button" onclick="filterCategory('home')">Browse home <span aria-hidden="true">→</span></button>
+        <span class="promo-art year-art" aria-hidden="true">27</span>
+      </article>
     </div>
   </section>
 
@@ -1839,8 +1860,6 @@ const CATEGORIES = [
    DEMO PRODUCTS (shown when Supabase not configured)
 ═══════════════════════════════════════════════════ */
 const CATALOG_PRODUCTS = [
-  ["fashion", "Levi’s 501 Original Fit Jeans — Light Blue", "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Levi%27s_501.jpg/500px-Levi%27s_501.jpg", "LEVIS-501-LIGHT", 12400, 59.99, 0, "Light-blue Levi’s 501 straight-leg jeans. Ask about waist and inseam sizes.", "levis"],
-  ["phones", "Huawei P20 Pro", "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Huawei_P20_Pro.jpg/960px-Huawei_P20_Pro.jpg", "HW-P20-PRO", 12401, 159.99, 0, "Huawei P20 Pro smartphone with three rear cameras. Ask about storage, condition and carrier compatibility.", "huawei-p20"],
   ["technology", "Apple MacBook Pro 14 Inch Space Grey", "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/thumbnail.webp", "DJ-78", 12001, 1999.99, 0, "The MacBook Pro 14 Inch in Space Grey is a powerful and sleek laptop, featuring Apple's M1 Pro chip for exceptional performance and a stunning Retina display.", "dummyjson"],
   ["fashion", "Nike Air Jordan 1 Red And Black", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/thumbnail.webp", "DJ-88", 12006, 149.99, 0, "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.", "dummyjson"],
   ["phones", "iPhone 5s", "https://cdn.dummyjson.com/product-images/smartphones/iphone-5s/thumbnail.webp", "DJ-121", 12010, 199.99, 0, "The iPhone 5s is a classic smartphone known for its compact design and advanced features during its release. While it's an older model, it still provides a reliable user experience.", "dummyjson"],
@@ -1851,7 +1870,6 @@ const CATALOG_PRODUCTS = [
   ["phones", "iPhone 6", "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/thumbnail.webp", "DJ-122", 12011, 299.99, 0, "The iPhone 6 is a stylish and capable smartphone with a larger display and improved performance. It introduced new features and design elements, making it a popular choice in its time.", "dummyjson"],
   ["technology", "Amazon Eono 43 Inch HD Smart TV with Prime Video", "91ZuSJHBqbL", "B082J6HXXN", 12264, 399.99, 0, "43″ HD Smart TV 43″ HD TV - DVB-CT / T / T2 / S / S2 tuner - Compatible with TV mount Vesa 200 x 200. Resolution: 3840 x 2160 refresh rate: 50/60 Hz; max. Contrast Rate: 1,200:1.", ""],
   ["technology", "Huawei Matebook X Pro", "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/thumbnail.webp", "DJ-80", 12003, 1399.99, 0, "The Huawei Matebook X Pro is a slim and stylish laptop with a high-resolution touchscreen display, offering a premium experience for users on the go.", "dummyjson"],
-  ["phones", "Huawei P30 Pro", "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Huawei_P30_Pro.jpg/960px-Huawei_P30_Pro.jpg", "HW-P30-PRO", 12030, 249.99, 0, "Huawei P30 Pro smartphone. The photo shows the rear camera array and curved back. Ask about storage, condition and carrier compatibility.", "huawei"],
   ["fashion", "Puma Future Rider Trainers", "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/thumbnail.webp", "DJ-90", 12008, 89.99, 0, "The Puma Future Rider Trainers offer a blend of retro style and modern comfort. Perfect for casual wear, these trainers provide a fashionable and comfortable option for everyday use.", "dummyjson"],
   ["phones", "iPhone 13 Pro", "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp", "DJ-123", 12012, 1099.99, 0, "The iPhone 13 Pro is a cutting-edge smartphone with a powerful camera system, high-performance chip, and stunning display. It offers advanced features for users who demand top-notch technology.", "dummyjson"],
   ["technology", "Eono by Amazon Smart LED TV 40 inch ( 101 cm ) Full HD Triple Tuner Energy Saving", "61r-ujOYZ8L", "B081ZLNKNQ", 12265, 399.99, 0, "Eono by Amazon Smart LED TV 40 inch ( 101 cm ) Full HD Triple Tuner Energy Saving. See the photo for the color and configuration shown.", ""],
@@ -3629,6 +3647,13 @@ function buildCategoryBar(products) {
 
 let isHomeView = true; // true = home (Hot Deals), false = browsing a category
 
+function scrollPromos(direction) {
+  const rail = document.getElementById('promoRail');
+  const step = rail.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(rail).columnGap);
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  rail.scrollBy({ left: direction * step, behavior });
+}
+
 function focusCatalog() {
   document.getElementById('sectionTitle').focus({ preventScroll: true });
   document.getElementById('catalog').scrollIntoView({ block: 'start' });
@@ -3736,7 +3761,9 @@ function showHotDealsView(page = 0) {
   resetSearchField();
   activeCategory = 'hot';
   isHomeView = false;
-  const hotDeals = allProducts.filter(p => p.hot_deal && !p.sold && !p._hideFromStore);
+  const hotDeals = allProducts.filter(p =>
+    !p.sold && !p._hideFromStore && (p.hot_deal || (p.demo && Number(p.retail_price) >= Number(p.price) * 2))
+  );
   const limit = getPageLimit();
   const totalPages = Math.ceil(hotDeals.length / limit);
   page = Math.max(0, Math.min(page, totalPages - 1));
@@ -3830,6 +3857,11 @@ async function loadProducts() {
   }
 
   document.getElementById('catalogNotice').hidden = allProducts !== CATALOG_PRODUCTS;
+  const confirmedOffer = allProducts.some(p => p.hot_deal && !p.sold && !p.demo && p.retail_price > 0 &&
+    Math.round((1 - p.price / p.retail_price) * 100) === 50);
+  document.getElementById('promoDealCopy').textContent = confirmedOffer
+    ? 'Up to 50% off selected items'
+    : 'Up to 50% off · Offer preview';
   // Hide products sold more than 24h ago from store (stays in admin)
   const now24 = new Date();
   allProducts.forEach(p => {
