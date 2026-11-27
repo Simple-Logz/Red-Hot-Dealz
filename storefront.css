@@ -47,13 +47,35 @@ body { background: #f5ede1; }
 .promo-tile time { color: #8d2520; font-weight: 800; }
 .promo-tile button { color: #8d2520; font-weight: 800; padding: 8px 0 2px; min-height: 42px; margin-top: auto; }
 .promo-tile button:hover { text-decoration: underline; }
-.promo-tile img, .promo-art { position: absolute; z-index: -1; pointer-events: none; right: -8%; bottom: -11%; width: 62%; }
-.promo-tile img { height: auto; filter: drop-shadow(0 9px 12px #44282040); }
+.promo-tile { min-height: 290px; padding-bottom: 143px; }
+.promo-tile h2 { max-width: 100%; }
+.promo-tile h2 br { display: none; }
+.promo-tile button { min-height: 36px; }
+.promo-collection { position: absolute; display: grid; grid-template-columns: 1.36fr 1fr 1fr; gap: 6px; bottom: 13px; left: 13px; right: 13px; height: 119px; }
+.promo-collection img { width: 100%; height: 100%; min-height: 0; min-width: 0; object-fit: contain; mix-blend-mode: multiply; padding: 7px; border-radius: 8px; background: #faf2e7; }
+.promo-collection .promo-lead { padding: 1px; }
+.promo-friday { border-top: 4px solid var(--store-red); }
 .promo-christmas { background: #f6ebdc; }
 .promo-newyear { background: #eddfce; }
-.promo-art { text-align: center; color: #b92622; opacity: .14; font: 800 clamp(100px, 14vw, 210px)/1 var(--font-head); }
-.christmas-art { bottom: -4%; }
-.year-art { transform: rotate(-11deg); right: -13%; }
+
+.department-links { gap: 9px; padding-block: 6px; }
+.department-links button { padding: 5px 11px; border: 1px solid #e0d2c1; border-radius: 20px; }
+.department-links [aria-current] { border-color: #ab2721; background: #f6e7dc; }
+.storefront-notice { max-width: 1404px; margin: 12px var(--store-gutter) 0; }
+@media (min-width: 1520px) { .storefront-notice { margin-inline: auto; } }
+.shopping-shelves { max-width: 1520px; margin: 17px auto 0; padding-inline: var(--store-gutter); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.shopping-shelf { min-width: 0; padding: 14px; background: #fbf4e9; border: 1px solid #e6d6c6; border-radius: 13px; }
+.shelf-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 9px; }
+.shelf-heading h2 { font: 800 clamp(17px, 2vw, 24px)/1.15 var(--font-head); letter-spacing: -.04em; }
+.shelf-heading button { white-space: nowrap; color: #8d2520; font-size: 13px; font-weight: 800; padding: 6px 2px; }
+.shelf-rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(105px, 26%); gap: 8px; overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x mandatory; padding: 3px 0 5px; }
+.shelf-product { text-align: left; color: var(--store-dark); display: flex; flex-direction: column; min-width: 0; scroll-snap-align: start; padding: 2px; }
+.shelf-product:focus-visible { outline-offset: -1px; }
+.shelf-image { width: 100%; aspect-ratio: 1; display: grid; place-items: center; background: #eee1d0; border-radius: 8px; font-size: 11px; color: #655d57; }
+.shelf-image img { width: 100%; height: 100%; object-fit: contain; padding: 6px; mix-blend-mode: multiply; }
+.shelf-name { margin-top: 5px; font-size: 12px; line-height: 1.25; min-height: 2.5em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.shelf-product strong { font-size: 13px; white-space: nowrap; }
+.shelf-product small { display: block; font-size: 10px; font-weight: 500; }
 
 .products-section { max-width: 1520px; padding: 28px var(--store-gutter) 58px; scroll-margin-top: 132px; }
 .section-header { padding: 0; border: 0; margin-bottom: 18px; min-height: 60px; }
@@ -102,7 +124,11 @@ body { background: #f5ede1; }
   .nav-help { display: none; }
   .promo-section { margin-top: 14px; }
   .promo-rail { margin-right: calc(-1 * var(--store-gutter)); padding-right: var(--store-gutter); grid-auto-columns: min(81vw, 355px); }
-  .promo-tile { min-height: 192px; }
+  .promo-tile { min-height: 245px; padding-bottom: 108px; }
+  .promo-collection { height: 91px; bottom: 10px; }
+  .shopping-shelves { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .shopping-shelf { padding: 10px; }
+  .shelf-rail { grid-auto-columns: minmax(98px, 32%); }
   .products-section { scroll-margin-top: 165px; }
   .footer-inner { grid-template-columns: 1fr 1fr; }
   .footer-inner > :first-child { grid-column: 1 / -1; }

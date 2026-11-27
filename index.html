@@ -1178,24 +1178,39 @@
         <h2>Black Friday</h2>
         <p id="promoDealCopy">Up to 50% off · Offer preview</p>
         <button type="button" onclick="showHotDealsView()">Browse deals <span aria-hidden="true">→</span></button>
-        <img src="/hero-laptop.webp" alt="" width="230" height="230" fetchpriority="high">
+        <div class="promo-collection" aria-hidden="true">
+          <img class="promo-lead" src="/hero-laptop.webp" alt="" fetchpriority="high">
+          <img src="/featured/12022.webp" alt="">
+          <img src="/featured/12006.webp" alt="">
+        </div>
       </article>
       <article class="promo-tile promo-christmas">
         <p><time datetime="2026-12-25">December 25</time></p>
         <h2>Christmas<br>gift shop</h2>
         <p>Tech, style and home finds</p>
         <button type="button" onclick="filterCategory('all')">Browse gifts <span aria-hidden="true">→</span></button>
-        <span class="promo-art christmas-art" aria-hidden="true">✦</span>
+        <div class="promo-collection" aria-hidden="true">
+          <img class="promo-lead" src="/featured/12012.webp" alt="">
+          <img src="/featured/12008.webp" alt="">
+          <img src="/featured/12002.webp" alt="">
+        </div>
       </article>
       <article class="promo-tile promo-newyear">
         <p><time datetime="2027-01-01">January 1</time></p>
         <h2>New Year promos</h2>
         <p>Refresh your space for 2027</p>
         <button type="button" onclick="filterCategory('home')">Browse home <span aria-hidden="true">→</span></button>
-        <span class="promo-art year-art" aria-hidden="true">27</span>
+        <div class="promo-collection" aria-hidden="true">
+          <img class="promo-lead" src="/featured/10376.webp" alt="">
+          <img src="/featured/10700.webp" alt="">
+          <img src="/featured/10132.webp" alt="">
+        </div>
       </article>
     </div>
   </section>
+
+<p class="catalog-notice storefront-notice" id="catalogNotice" hidden>Live inventory is temporarily unavailable. The sample listings below show example products and prices.</p>
+  <div class="shopping-shelves" id="shoppingShelves" hidden></div>
 
   <!-- PRODUCTS -->
   <section class="products-section" id="catalog" aria-labelledby="sectionTitle">
@@ -1208,7 +1223,6 @@
         <button class="btn-back hidden" id="backToHome" onclick="clearSearch()">← All products</button>
       </div>
     </div>
-    <p class="catalog-notice" id="catalogNotice" hidden>Live inventory is temporarily unavailable. The sample listings below show example products and prices.</p>
     <div class="product-grid" id="productGrid">
       <div style="text-align:center;padding:60px 20px;color:#aaa;font-size:14px">Loading…</div>
     </div>
@@ -1861,35 +1875,35 @@ const CATEGORIES = [
 ═══════════════════════════════════════════════════ */
 const CATALOG_PRODUCTS = [
   ["technology", "Apple MacBook Pro 14 Inch Space Grey", "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/thumbnail.webp", "DJ-78", 12001, 1999.99, 0, "The MacBook Pro 14 Inch in Space Grey is a powerful and sleek laptop, featuring Apple's M1 Pro chip for exceptional performance and a stunning Retina display.", "dummyjson"],
-  ["fashion", "Nike Air Jordan 1 Red And Black", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/thumbnail.webp", "DJ-88", 12006, 149.99, 0, "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.", "dummyjson"],
-  ["phones", "iPhone 5s", "https://cdn.dummyjson.com/product-images/smartphones/iphone-5s/thumbnail.webp", "DJ-121", 12010, 199.99, 0, "The iPhone 5s is a classic smartphone known for its compact design and advanced features during its release. While it's an older model, it still provides a reliable user experience.", "dummyjson"],
+  ["fashion", "Nike Air Jordan 1 Red And Black", "/featured/12006.webp", "DJ-88", 12006, 149.99, 0, "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.", "dummyjson"],
+  ["phones", "iPhone 5s", "/featured/12010.webp", "DJ-121", 12010, 199.99, 0, "The iPhone 5s is a classic smartphone known for its compact design and advanced features during its release. While it's an older model, it still provides a reliable user experience.", "dummyjson"],
   ["technology", "Samsung OLED TV", "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Samsung_OLED_TV.jpg/250px-Samsung_OLED_TV.jpg", "TV-SAMSUNG-OLED", 12031, 599.99, 0, "Samsung OLED television with a slim black bezel. Ask for the exact model, screen size and availability.", "samsungtv"],
-  ["technology", "Asus Zenbook Pro Dual Screen Laptop", "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/thumbnail.webp", "DJ-79", 12002, 1799.99, 0, "The Asus Zenbook Pro Dual Screen Laptop is a high-performance device with dual screens, providing productivity and versatility for creative professionals.", "dummyjson"],
+  ["technology", "Asus Zenbook Pro Dual Screen Laptop", "/featured/12002.webp", "DJ-79", 12002, 1799.99, 0, "The Asus Zenbook Pro Dual Screen Laptop is a high-performance device with dual screens, providing productivity and versatility for creative professionals.", "dummyjson"],
   ["fashion", "Nike Baseball Cleats", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/thumbnail.webp", "DJ-89", 12007, 79.99, 0, "Nike Baseball Cleats are designed for maximum traction and performance on the baseball field. They provide stability and support for players during games and practices.", "dummyjson"],
-  ["phones", "Samsung Galaxy S10", "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/thumbnail.webp", "DJ-133", 12022, 699.99, 0, "The Samsung Galaxy S10 is a flagship device featuring a dynamic AMOLED display, versatile camera system, and powerful performance. It represents innovation and excellence in smartphone technology.", "dummyjson"],
+  ["phones", "Samsung Galaxy S10", "/featured/12022.webp", "DJ-133", 12022, 699.99, 0, "The Samsung Galaxy S10 is a flagship device featuring a dynamic AMOLED display, versatile camera system, and powerful performance. It represents innovation and excellence in smartphone technology.", "dummyjson"],
   ["phones", "iPhone 6", "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/thumbnail.webp", "DJ-122", 12011, 299.99, 0, "The iPhone 6 is a stylish and capable smartphone with a larger display and improved performance. It introduced new features and design elements, making it a popular choice in its time.", "dummyjson"],
   ["technology", "Amazon Eono 43 Inch HD Smart TV with Prime Video", "91ZuSJHBqbL", "B082J6HXXN", 12264, 399.99, 0, "43″ HD Smart TV 43″ HD TV - DVB-CT / T / T2 / S / S2 tuner - Compatible with TV mount Vesa 200 x 200. Resolution: 3840 x 2160 refresh rate: 50/60 Hz; max. Contrast Rate: 1,200:1.", ""],
   ["technology", "Huawei Matebook X Pro", "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/thumbnail.webp", "DJ-80", 12003, 1399.99, 0, "The Huawei Matebook X Pro is a slim and stylish laptop with a high-resolution touchscreen display, offering a premium experience for users on the go.", "dummyjson"],
-  ["fashion", "Puma Future Rider Trainers", "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/thumbnail.webp", "DJ-90", 12008, 89.99, 0, "The Puma Future Rider Trainers offer a blend of retro style and modern comfort. Perfect for casual wear, these trainers provide a fashionable and comfortable option for everyday use.", "dummyjson"],
-  ["phones", "iPhone 13 Pro", "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp", "DJ-123", 12012, 1099.99, 0, "The iPhone 13 Pro is a cutting-edge smartphone with a powerful camera system, high-performance chip, and stunning display. It offers advanced features for users who demand top-notch technology.", "dummyjson"],
+  ["fashion", "Puma Future Rider Trainers", "/featured/12008.webp", "DJ-90", 12008, 89.99, 0, "The Puma Future Rider Trainers offer a blend of retro style and modern comfort. Perfect for casual wear, these trainers provide a fashionable and comfortable option for everyday use.", "dummyjson"],
+  ["phones", "iPhone 13 Pro", "/featured/12012.webp", "DJ-123", 12012, 1099.99, 0, "The iPhone 13 Pro is a cutting-edge smartphone with a powerful camera system, high-performance chip, and stunning display. It offers advanced features for users who demand top-notch technology.", "dummyjson"],
   ["technology", "Eono by Amazon Smart LED TV 40 inch ( 101 cm ) Full HD Triple Tuner Energy Saving", "61r-ujOYZ8L", "B081ZLNKNQ", 12265, 399.99, 0, "Eono by Amazon Smart LED TV 40 inch ( 101 cm ) Full HD Triple Tuner Energy Saving. See the photo for the color and configuration shown.", ""],
-  ["technology", "Lenovo Yoga 920", "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/thumbnail.webp", "DJ-81", 12004, 1099.99, 0, "The Lenovo Yoga 920 is a 2-in-1 convertible laptop with a flexible hinge, allowing you to use it as a laptop or tablet, offering versatility and portability.", "dummyjson"],
-  ["fashion", "Sports Sneakers Off White Red", "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/thumbnail.webp", "DJ-92", 12009, 109.99, 0, "Another variant of the Sports Sneakers in Off White Red, featuring a unique design. These sneakers offer style and comfort for casual occasions.", "dummyjson"],
+  ["technology", "Lenovo Yoga 920", "/featured/12004.webp", "DJ-81", 12004, 1099.99, 0, "The Lenovo Yoga 920 is a 2-in-1 convertible laptop with a flexible hinge, allowing you to use it as a laptop or tablet, offering versatility and portability.", "dummyjson"],
+  ["fashion", "Sports Sneakers Off White Red", "/featured/12009.webp", "DJ-92", 12009, 109.99, 0, "Another variant of the Sports Sneakers in Off White Red, featuring a unique design. These sneakers offer style and comfort for casual occasions.", "dummyjson"],
   ["phones", "iPhone X", "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/thumbnail.webp", "DJ-124", 12013, 899.99, 0, "The iPhone X is a flagship smartphone featuring a bezel-less OLED display, facial recognition technology (Face ID), and impressive performance. It represents a milestone in iPhone design and innovation.", "dummyjson"],
   ["technology", "Eono 40″ FHD Smart TV with Prime Video", "911uH3JHmqL", "B082J7BJR9", 12266, 399.99, 0, "Eono 40″ FHD Smart TV with Prime Video.", ""],
   ["beauty", "Whole Foods Market, Moisture Balance Volumizing Hairspray, 4 oz", "51CYNhPfpTL", "B074H5TN5P", 10509, 17.6, 22, "Brought to you by Whole Foods Market. Whole Foods Market premium body care."],
   ["fashion", "find. Women's N-7976 Open Toe Sandals, Black, US-0 / Asia Size s", "71G7hNEsdAL", "B07YCHPN2H", 12058, 49.99, 0, "find. Women's N-7976 Open Toe Sandals, Black, US-0 / Asia Size s. See the photo for the color and configuration shown.", ""],
-  ["home", "AmazonCommercial 6-Inch Table Fan with Power Adapter and USB Cable (Renewed)", "81-laN8jpyL", "B08BY338LD", 10700, 52.0, 65, "6 inch metal table top fan for circulating air in small spaces. Powered with corded AC power supply or USB connector via laptops, computers, or portable adapters."],
+  ["home", "AmazonCommercial 6-Inch Table Fan with Power Adapter and USB Cable (Renewed)", "/featured/10700.webp", "B08BY338LD", 10700, 52.0, 65, "6 inch metal table top fan for circulating air in small spaces. Powered with corded AC power supply or USB connector via laptops, computers, or portable adapters."],
   ["fashion", "find. Men's Chelsea Boots, Schwarz (Black Nubuck Look), 11 UK", "516lqeSsbVL", "B07Z9LQYSK", 12230, 49.99, 0, "find. Men's Chelsea Boots, Schwarz (Black Nubuck Look), 11 UK. See the photo for the color and configuration shown.", ""],
   ["sports", "AmazonBasics 1/4-Inch Yoga Mat with Carrying Strap (Black) and Yoga Blocks (Set of 2) Bundle", "31gz4ewndEL", "B01MYQ9GPG", 10589, 37.0, 0, "Black exercise mat for yoga, pilates, and other workout routines. Textured non-slip surface for enhanced traction."],
   ["fashion", "The Fix Womens Oliviah Moroccan Closed-Toe Flat Slide Sandal Moccasin", "71azrwdiFqL", "B078VYP2T5", 12199, 49.99, 0, "This metallic-finish slip-on sandal features a leather-lined toe and tongue wrapped with four wide straps.", ""],
-  ["home", "Amazon Brand – Ravenna Home Margaret Modern Living Room Chair, 28″W, Light Grey", "A1-0ULYBgoL", "B07QGSZ4LN", 10376, 128.8, 161, "28″W x 30.5″D x 37.5″H; seat height: 18″H; seat depth: 20.5″D; back cushion height: 20″H; arm height: 23.25″H. Durable fabric on wood frame; solid wood legs with natural finish."],
+  ["home", "Amazon Brand – Ravenna Home Margaret Modern Living Room Chair, 28″W, Light Grey", "/featured/10376.webp", "B07QGSZ4LN", 10376, 128.8, 161, "28″W x 30.5″D x 37.5″H; seat height: 18″H; seat depth: 20.5″D; back cushion height: 20″H; arm height: 23.25″H. Durable fabric on wood frame; solid wood legs with natural finish."],
   ["fashion", "Amazon Brand - Inkast Denim Co. Men's Brown Canvas Sneakers-7 UK (41 EU) (8 US) (AZ-IK-003)", "71ZB0Kzt11L", "B07VTC4W8R", 12089, 49.99, 0, "Outer Material: Canvas. Lifestyle: Men's Casual Shoes.", ""],
-  ["technology", "AmazonBasics Keyboard and 3-Button USB Mouse Combo", "51TS2RAt9FL", "B01AONYUWG", 10498, 32.4, 54, "AmazonBasics Wired Keyboard. AmazonBasics 3-Button USB Wired Mouse (Black)."],
+  ["technology", "AmazonBasics Keyboard and 3-Button USB Mouse Combo", "/featured/10498.webp", "B01AONYUWG", 10498, 32.4, 54, "AmazonBasics Wired Keyboard. AmazonBasics 3-Button USB Wired Mouse (Black)."],
   ["fashion", "Amazon Brand - Symbol Men's Denim blue Sneakers - 8 UK/India (42 EU)(AZ-SH-09A)", "91mkkaqqVEL", "B074DYH8WV", 12057, 49.99, 0, "Outer Material: Denim. Lifestyle: Men's Casual Shoes.", ""],
   ["beauty", "365 Everyday Value, Vegetable Glycerin, 4 fl oz", "618Wm8ZaQOL", "B074Y4FFVV", 10755, 16.8, 21, "Our vegetable glycerin is an outstanding moisturizer and skin cleanser that also provides softening and lubricating benefits. It's easily soluble in water, making it suitable for use in all of your favorite cosmetic applications."],
   ["fashion", "Amazon Brand - Symbol Men's Black Formal Shoes-11 UK (45 EU) (12 US) (AZ-KY-328A)", "71oWv94NVIL", "B07QGTWFMH", 12123, 49.99, 0, "Outer Material: Synthetic. Product Type: Men's Formal Shoes.", ""],
-  ["home", "AmazonBasics Lightweight Super Soft Easy Care Microfiber Sheet Set with 16″ Deep Pockets - Queen, Gingham Plaid", "91DiPwSF2zL", "B014LCGW8Q", 10132, 39.0, 65, "Queen sheet set includes (1) 90 x 102 inch flat sheet, (1) 60 x 80 x 14 inch fitted sheet, and (2) 20 x 30 inch pillowcases. All-around elastic on 14″ fitted sheet allows for snug, secure fit of most mattress sizes up to a 16″ mattress depth."],
+  ["home", "AmazonBasics Lightweight Super Soft Easy Care Microfiber Sheet Set with 16″ Deep Pockets - Queen, Gingham Plaid", "/featured/10132.webp", "B014LCGW8Q", 10132, 39.0, 65, "Queen sheet set includes (1) 90 x 102 inch flat sheet, (1) 60 x 80 x 14 inch fitted sheet, and (2) 20 x 30 inch pillowcases. All-around elastic on 14″ fitted sheet allows for snug, secure fit of most mattress sizes up to a 16″ mattress depth."],
   ["fashion", "Amazon Brand - House and Shields Men's Navy/RED PU Sneakers-9 UK (43 EU) (10 US) (AZ-HS-002)", "81bauSbLy2L", "B07VRBXZXY", 12240, 49.99, 0, "Lifestyle: Men's Casual Shoes. Product Type: Sneakers.", ""],
   ["sports", "AmazonBasics Rubber Puzzle Mat, Yellow Speckled", "91LhLc6OdrL", "B07R3G4B28", 10703, 35.0, 0, "Rubber puzzle mat (yellow speckled) creates an enhanced workout area; ideal for home or fitness studio. Made of PE and high-density soft rubber for long-lasting strength and comfort; durable and slip-resistant for added safety."],
   ["fashion", "Klepe Men's White Running Shoes-8 UK (42 EU) (9 US) (KP81/WHT)", "71+nppHtSVL", "B07WSPFQ3F", 12102, 49.99, 0, "Closure Type: Lace-Up.", ""],
@@ -3538,7 +3552,7 @@ const CATALOG_PRODUCTS = [
   retail_price,
   description,
   sku,
-  media_urls: [source ? imageId : 'https://m.media-amazon.com/images/I/' + encodeURIComponent(imageId) + '._AC_US750_.jpg'],
+  media_urls: [source || imageId.startsWith('/') ? imageId : 'https://m.media-amazon.com/images/I/' + encodeURIComponent(imageId) + '._AC_US750_.jpg'],
   demo: true
 }));
 
@@ -3661,6 +3675,7 @@ function focusCatalog() {
 
 function updateCatalogView(department, title, count, showHero = false) {
   document.getElementById('storeHero').hidden = !showHero;
+  document.getElementById('shoppingShelves').hidden = !showHero;
   document.getElementById('sectionTitle').textContent = title;
   document.getElementById('sectionCount').textContent = count + (count === 1 ? ' product' : ' products');
   document.getElementById('backToHome').classList.toggle('hidden', department === 'all');
@@ -3721,6 +3736,7 @@ function showHomeView(page) {
   const start = currentPage * limit;
 
   updateCatalogView('all', 'Shop all products', pool.length, currentPage === 0);
+  if (currentPage === 0) renderShoppingShelves(pool);
   renderGrid(pool.slice(start, start + limit));
   buildCategoryBar(allProducts);
   renderPagination(currentPage, totalPages, 'showCatalogPage');
@@ -3786,6 +3802,32 @@ function getCatMeta(catId) {
   // Custom category — format nicely
   const label = (catId || 'Other').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   return { label, icon: '' };
+}
+
+const SHOPPING_SHELVES = [
+  ['phones', 'Phones worth a look', [12022, 12012, 12010]],
+  ['fashion', 'Sneaker picks', [12006, 12008, 12009]],
+  ['technology', 'Laptops & tech', [12001, 12002, 12004, 10498]],
+  ['home', 'Home finds', [10376, 10700, 10132]]
+];
+
+function renderShoppingShelves(products) {
+  const shelves = document.getElementById('shoppingShelves');
+  shelves.innerHTML = SHOPPING_SHELVES.map(([category, title, sampleIds]) => {
+    const available = products.filter(product => product.category === category && !product.demo && product.media_urls?.[0]);
+    const featured = available.length ? available.slice(0, 6) : sampleIds
+      .map(id => products.find(product => product.id === -id && product.media_urls?.[0]))
+      .filter(Boolean);
+    if (!featured.length) return '';
+    return `<section class="shopping-shelf" aria-label="${title}">
+      <div class="shelf-heading"><h2>${title}</h2><button type="button" onclick="filterCategory('${category}')">See all <span aria-hidden="true">→</span></button></div>
+      <div class="shelf-rail">${featured.map(product => `<button class="shelf-product" type="button" onclick="openModal(${product.id})">
+        <span class="shelf-image"><img src="${product.media_urls[0]}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('Image unavailable'))"></span>
+        <span class="shelf-name">${product.name}</span>
+        <strong>${product.demo ? '<small>Sample price</small> ' : ''}$${Number(product.price).toFixed(2)}</strong>
+      </button>`).join('')}</div>
+    </section>`;
+  }).join('');
 }
 
 function renderGrid(products, emptyMessage = 'There are no products in this department yet.') {
