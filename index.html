@@ -1405,7 +1405,7 @@
     <div class="section-header">
       <div>
         <div class="section-title" id="sectionTitle">Latest Deals</div>
-        <div class="section-count" id="sectionCount"></div>
+        <div class="section-count" id="sectionCount" style="display:none"></div>
       </div>
       <div style="display:flex;gap:10px;align-items:center">
         <button class="btn-back hidden" id="backToHome" onclick="showHomeView()">← Latest Deals</button>
@@ -2075,111 +2075,516 @@ const CATEGORIES = [
 /* ════════════════════════════════════════════════
    DEMO PRODUCTS (shown when Supabase not configured)
 ═══════════════════════════════════════════════════ */
-const DEMO_PRODUCT_TYPES = [
-  ["home", "Sofa", 399],
-  ["home", "Writing Desk", 119],
-  ["home", "Wall Mirror", 39],
-  ["home", "Area Rug", 59],
-  ["home", "Sheet Set", 29],
-  ["home", "Pillowcase Set", 12],
-  ["home", "Comforter", 49],
-  ["home", "Electric Kettle", 25],
-  ["home", "Cordless Vacuum", 89],
-  ["home", "Window Air Conditioner", 219],
-  ["home", "Dinner Plate Set", 25],
-  ["home", "Ceramic Mug Set", 19],
-  ["home", "Flatware Set", 22],
-  ["home", "Interior Door Handle", 19],
-  ["home", "LED Light Bulb Pack", 11],
-  ["home", "Sparkling Water Variety Pack", 12],
-  ["home", "Notebook Set", 9],
-  ["home", "Ballpoint Pen Set", 8],
-  ["home", "A4 Copy Paper", 9],
-  ["home", "Blank ID Card Pack", 12],
-  ["home", "Paperback Mystery Novel", 11],
-  ["home", "Classic Movie Collection", 17],
-  ["technology", "Laptop", 499],
-  ["technology", "Smart TV", 279],
-  ["technology", "Wireless Mouse", 18],
-  ["technology", "USB-C Charger", 22],
-  ["technology", "HDMI Cable", 9],
-  ["technology", "All-in-One Printer", 89],
-  ["technology", "Outdoor Security Camera", 39],
-  ["phones", "Unlocked Smartphone", 219],
-  ["phones", "Tempered Glass Screen Protector", 9],
-  ["phones", "Wireless Charging Pad", 19],
-  ["phones", "USB-C Charging Cable", 8],
-  ["fashion", "Running Shoes", 39],
-  ["fashion", "Cotton T-Shirt", 14],
-  ["fashion", "Boxer Brief Set", 18],
-  ["fashion", "Casual Belt", 16],
-  ["fashion", "Woven Tie", 14],
-  ["fashion", "Baseball Cap", 13],
-  ["fashion", "Reading Glasses", 13],
-  ["luxury", "Pendant Necklace", 25],
-  ["luxury", "Stud Earring Set", 19],
-  ["luxury", "Eau de Parfum", 35],
-  ["health", "Gentle Face Cleanser", 11],
-  ["health", "Hair Styling Cream", 10],
-  ["health", "Wide-Tooth Comb", 6],
-  ["health", "Dental Floss Pack", 6],
-  ["health", "Electric Hair Clipper", 28],
-  ["health", "Mint Toothpaste", 5],
-  ["health", "Post-Shave Gel", 11],
-];
-const DEMO_VARIANTS = {
-  "home": [
-    "Classic",
-    "Everyday",
-    "Premium",
-    "Studio"
-  ],
-  "technology": [
-    "Essential",
-    "Plus",
-    "Pro",
-    "Compact"
-  ],
-  "phones": [
-    "Essential",
-    "Plus",
-    "Pro",
-    "Travel"
-  ],
-  "fashion": [
-    "Black",
-    "Navy",
-    "Gray",
-    "White"
-  ],
-  "luxury": [
-    "Classic",
-    "Signature",
-    "Studio",
-    "Limited"
-  ],
-  "health": [
-    "Everyday",
-    "Value",
-    "Travel",
-    "Family"
-  ]
-};
-const DEMO_PRODUCTS = DEMO_PRODUCT_TYPES.flatMap(([category, product, basePrice], productIndex) =>
-  DEMO_VARIANTS[category].map((variant, variantIndex) => {
-    const price = basePrice + variantIndex * Math.max(1, Math.round(basePrice * 0.08));
-    return {
-      id: -(productIndex * 4 + variantIndex + 1),
-      name: variant + ' ' + product,
-      category,
-      price,
-      description: variant + ' edition of ' + product + '. Sample listing for browsing.',
-      media_urls: [],
-      demo: true
-    };
-  })
-);
-
+const CATALOG_PRODUCTS = [
+  ["fashion", "Starter Men's Fitted Cap with Wicking and Built-in Headband, Amazon Exclusive, White, Large/Extra Large", "81tDie72sbL", "B079PY4GLR"],
+  ["technology", "AmazonBasics 8-Sheet High-Security Micro-Cut Paper Shredder with Pullout Basket and Shredder Sharpening and Lubricant Sheets (Pack of 24) Bundle", "4112pd+qClL", "B01N4E24SZ"],
+  ["home", "Amazon Basics Rectangular Wall Mirror 24″ x 36″ - Peaked Trim, Nickel", "71BgIndz44L", "B07RSSZTS5"],
+  ["phones", "AmazonBasics 60W 10-Port USB Wall Charger - Black (UK version)", "91ZKowZ+p4L", "B0773JKMXZ"],
+  ["fashion", "AmazonBasics Carry-On Travel Backpack - Black", "81+ADtxHDkL", "B01J24H2K0"],
+  ["phones", "AmazonBasics Portable Charger/Power Bank, 3,350 mAh, Red", "71C1H8w8ALL", "B075XSNG1Q"],
+  ["home", "AmazonBasics Ultra-Soft Cotton Flat Sheet - King, Ivory", "71WSupTj9hL", "B07CFRBGS7"],
+  ["technology", "AmazonBasics Wireless Mouse with Nano Receiver and Gel Mouse Pad with Wrist Rest , Red", "51F3rbycY3L", "B074FJ7WWN"],
+  ["home", "Amazon Brand – Rivet Industrial Glass Shade Wall Sconce Fixture With Edison Light Bulb - 6.25 x 8.25 x 10.75 Inches, Matte Black", "71xYhcuOODL", "B07B4ZFBNP"],
+  ["technology", "Bose SoundLink Micro Waterproof Bluetooth speaker (Bright Orange) with AmazonBasics Case (Black)", "51EnGG7iD5L", "B078H6565T"],
+  ["home", "AmazonBasics Moving Boxes - Large, 15-Pack", "91VyLFwZ4xL", "B01KBEP6D0"],
+  ["health", "Amazon Brand - Solimo Panax Ginseng 100mg, 90 Capsules, Up to a Three Month Supply", "61GQoscadBL", "B07CJR5SPY"],
+  ["technology", "AmazonBasics Large Portable Bluetooth Speaker 3.5mm Male to Male Stereo Audio Cable (2 Feet) Set", "31mXM-Yhf2L", "B01FJFANUM"],
+  ["home", "AmazonBasics Short Modern Cabinet Pull Handle, 8.94-inch Length (7.56-inch Hole Center), Satin Nickel, 10-Pack", "61Um816dnoL", "B01N7UG86Q"],
+  ["health", "Apple Cider Maximum Moisture Body Lotion, 2 Ounce", "51O5NUzQ9QL", "B07GLKHQSK"],
+  ["home", "AmazonBasics Admiral 16-Piece Old Fashioned and Coolers Glass Drinkware Set", "71PTrlUb66L", "B0896L6J5Y"],
+  ["fashion", "AmazonBasics Sport Laptop Backpack - Hyper Green", "91jvjbWfxdL", "B07D815N37"],
+  ["home", "Amazon Brand – Stone and Beam Oversized Stripe Brushed Weave Throw Blanket, 60″ x 80″, Grey / White", "A1fQwHBuckL", "B075X4P2FF"],
+  ["luxury", "Sterling Silver Thin 0.6mm Box Chain Necklace, 24″", "71yJMBNiAWL", "B013UXGB6K"],
+  ["home", "AmazonBasics Serene Coolers Glass Drinkware Set, 16-Ounce, Set of 6", "61JIl2lXHBL", "B0896L76B3"],
+  ["fashion", "find. Tassle Leather Loafers, Brown (Tan), 5 UK", "81YAEgxceZL", "B07WFQM3TL"],
+  ["home", "AmazonBasics 6-Piece White Dinner Plate Set", "51RhEPbfvHL", "B0157FD9MS"],
+  ["health", "Solimo Argan Oil Shampoo, 33.8oz and Argan Oil Conditioner, 33.8oz", "51XXk63oheL", "B083V9H8GC"],
+  ["luxury", "Platinum-Plated Sterling Silver Antique Ring set with Asscher-Cut Swarovski Zirconia, Size 7", "81njUOeZDSL", "B00FRIJKOW"],
+  ["home", "Amazon Brand - Solimo Pink Lemonade Drink Mix, (6 packets)", "61N3OCxN6GL", "B07FFH7XZS"],
+  ["health", "Amazon Brand - Solimo Anticavity Fluoride Mouthwash, Alcohol Free, Refreshing Mint, 1 Liter", "715Noj1EfIL", "B07PQHLKGF"],
+  ["fashion", "Amazon Essentials Women's Frances Sneaker, White, 12 Medium US", "61OUFhY4I6L", "B07QDSB3X5"],
+  ["health", "365 Everyday Value, Kids' Foaming Wash Grape Scent, 10 Fl Oz", "51E2xnFe-sL", "B074MH1W91"],
+  ["fashion", "Amazon Brand - find. Women's ,Ankle Boots,Brown Brandy,US 7", "71C3hFR+qhL", "B07PDGZBJ9"],
+  ["technology", "AmazonBasics USB 2.0 A-Male to Micro-B USB Charger Cable Adapter Cord", "811PyLh3cfL", "B00DGRUY3M"],
+  ["fashion", "find. Ruth Court Synthetic Closed Toe Heels, Beige (Nude Patent), 3 UK", "61XfByUU5XL", "B082MTVBGH"],
+  ["technology", "AmazonBasics 6-Sheet High-Security Micro-Cut Paper Shredder and Shredder Sharpening and Lubricant Sheets (Pack of 24) Bundle", "41TAszOTekL", "B01MQW3BEK"],
+  ["health", "Amazon Brand - Solimo Gentle and Mild Clear Liquid Hand Soap Refill, Triclosan-free, 56 Fluid Ounces, Pack of 1", "71PLWLkX9qL", "B07RFNNXBR"],
+  ["luxury", "Yellow Gold Plated Sterling Silver Antique Drop Earrings set with Round Cut Swarovski Zirconia (3.5 cttw)", "91ALgoyaJPL", "B00NFSDU06"],
+  ["technology", "AmazonBasics Soft Core Colored Pencils - 24-Count Set", "A1ccPNiepbL", "B07D93R5HV"],
+  ["luxury", "14K Gold 1cttw Swarovski Zirconia Round Stud Earrings", "61rkPCCfleL", "B07ZH1XPKJ"],
+  ["phones", "AmazonBasics iPhone 11 Pro Max Crystal Mobile Phone Case (Protective and Anti Scratch) - Black", "71Xs9Gbs-4L", "B07XC7LF3Q"],
+  ["home", "AmazonBasics Brushed Percale Cotton Sheet Set, Sketched Stripe", "91M-BqQqhaL", "B07H3VXLFK"],
+  ["phones", "AmazonBasics iPhone 11 Crystal Black Case - Crystal Mobile Phone Case (Protective and Anti Scratch)", "71EdExPNhnL", "B07XB7LG8R"],
+  ["health", "Amazon Brand - Solimo Tea Tree Mint Conditioner, 13 fl. Oz", "71JuncLELML", "B081SG5SXD"],
+  ["technology", "AmazonBasics Dual-Fan Laptop Cooling Pad (Up to 17 / 43cm)", "71AeLE8ybDL", "B0044BBPGE"],
+  ["home", "AmazonBasics Portable Air Conditioner with Remote - Cools 550 square feet, 14,000 BTU", "61ouL4+TAEL", "B07N6Q9JB1"],
+  ["fashion", "Amazon Brand - The Fix Women's Ramsey Sling Back Block Heel Dress Pump,Camel,6.5 B US", "71+rM0jSmQL", "B01MZF966Q"],
+  ["home", "AmazonBasics 60 Watt Equivalent, Daylight, Non-Dimmable, 15,000 Hour Lifetime, A19 LED Light Bulb | 6-Pack", "81HygR8g0eL", "B01N0EC7I9"],
+  ["fashion", "Obsidian Sunglasses for Women Fashion Cat-Eye Frame 11, Blush Tortoise, 53.5 mm", "61RvjJSBZeL", "B07649QSR6"],
+  ["home", "Amazon Brand – Rivet Old World Vintage Persian Area Rug, 8 x 10 Foot, Passion Pink", "A19ZKpOtNfL", "B079KLHJWR"],
+  ["phones", "AmazonBasics 60W 6-Port USB Wall Charger - Black (UK version)", "717Y-fiqlQL", "B0773JGMQK"],
+  ["technology", "AmazonBasics Lightweight On-Ear Headphones - Black + AmazonBasics 5-Way Multi Headphone Splitter", "51YSWC3-sIL", "B079HRHJF4"],
+  ["home", "AmazonBasics 65-Piece Stainless Steel Flatware Set with Pearled Edge, Service for 12", "71y5o-1nHNL", "B0736S3KK3"],
+  ["fashion", "Amazon Brand - find. Women's Amazon Brand - find. Women's Chelsea Boots in Leather with Gum Sole and Rand Boot, Black, US 8.5", "71Ag3cMsZSL", "B071DQ4JR1"],
+  ["home", "Amazon Brand – Rivet Edgewest Low Back Modern Right L-Sectional, 116″W, Charcoal Grey", "81iJ5CJbuJL", "B07BWM2CR9"],
+  ["fashion", "Obsidian Sunglasses for Women or Men Polarized Square Oversized Frame 06 , Tortoise, 55 mm", "61IZZFP1JzL", "B0764B2W9D"],
+  ["home", "AmazonBasics Window-Mounted Air Conditioner with Mechanical Control - Cools 150 Square Feet, 5000 BTU, AC Unit", "81v0ZJ--h3L", "B07N6KTC5V"],
+  ["technology", "AmazonBasics Letter Size Clear Front Poly Report Cover with Metal Prong - 25-Pack, Assorted Black and Navy", "71BS1mp9vSL", "B07W93RNTR"],
+  ["phones", "AmazonBasics Engineer's Hickory Wooden Handle Hammer Set, 3 Pieces, 300g, 500g, 1000g", "71D7myP00IL", "B07W4KX814"],
+  ["home", "Amazon Brand – Stone and Beam Casual Wood Office Computer Desk, 60″W, Birch", "81HI2CE9k-L", "B07B7DL3GX"],
+  ["health", "Amazon Brand - Solimo Antibacterial Foaming Soap Refill, Pear Scent, Triclosan Free, 32 Fluid Ounces", "71bmwbhCb8L", "B079PNYVLT"],
+  ["home", "AmazonBasics Commercial Grade LED Tube Light, 4000K, 14W T8 Compatible, Plug and Play, Cool White, 4-Foot, 4-Pack", "71Or-xvUHLL", "B07BNH6NSR"],
+  ["fashion", "AmazonBasics Classic Backpack, White - 4-Pack", "91nBDJft+mL", "B07NBX39HQ"],
+  ["home", "AmazonBasics 12-Piece Melamine Dinnerware Set - Service for 4, Traditional Blue and White", "91GoTyitNEL", "B08989SS5D"],
+  ["fashion", "Amazon Brand - 206 Collective Men's Greenlake Double Band Velcro Sandal", "71KXIeYdUbL", "B078GVYVLD"],
+  ["luxury", "Sterling Silver Round Disc Initial ″I″ Pendant Necklace, 18.64″", "61u9ivGjjaL", "B00CIOBTCY"],
+  ["fashion", "Amazon Brand - The Fix Bailee Color Block Top Handle Satchel Bag, Black", "81M3gjq3gGL", "B06XPF6V5G"],
+  ["home", "Amazon Basics Tufted Outdoor Patio Bench Cushion- 44 x 18 x 4 Inches, Red Stripe", "81UDsyYtF3L", "B07JPGP3X3"],
+  ["technology", "AmazonBasics HDMI to DVI-D Display Adapter", "51MwIYvplPL", "B075YL2T5J"],
+  ["health", "Amazon Brand - Solimo Dry Skin Cream, Fragrance free, Paraben free, Phthalate free, 16 Ounces (Pack of 4)", "71t3qgbpcvL", "B07TRBV4K7"],
+  ["fashion", "AmazonBasics Sport Laptop Backpack - Grey", "91bCs6qWMuL", "B07D7WCXBT"],
+  ["health", "Amazon Brand - Solimo Cocoa Butter Body Lotion, 24.5 fl oz", "81zqOTgJWlL", "B07SQ4VQ8D"],
+  ["home", "Pinzon Swirl Pitcher", "81Fl0LyOHJS", "B000G6S4RE"],
+  ["fashion", "Amazon Brand - 206 Collective Women's Linden Mid Rain Boot, Burgundy, 7 B US", "81bqmY60OoL", "B075ZZQHN7"],
+  ["home", "AmazonBasics 400 Thread Count Sheet Set, Queen, Seafoam Green", "91HhEhfgY1L", "B01FT9NL8E"],
+  ["technology", "AmazonBasics Volume Limited On-Ear Headphones for Kids - Blue/Green with 5-Way Headphone Splitter", "41mIwyZ06eL", "B079MS1BTS"],
+  ["fashion", "Amazon Brand - The Fix Cora Studded Leather Flat Clutch with Tasseled Zipper, Wine", "71j3dFO7UHL", "B072JFB4PT"],
+  ["technology", "AmazonBasics Adjustable-Height Standing Desk Converter with Single Monitor Arm", "51u3QO+AV0L", "B07BYFJDJD"],
+  ["fashion", "Obsidian Sunglasses for Women Fashion Oversized Frame 10, Black, 54 mm", "618AQkQqZNL", "B07649QTL9"],
+  ["health", "Amazon Brand - Solimo Hypoallergenic Daily Moisturizing Lotion with Colloidal Oatmeal, 8 Ounce", "71ttfhbDO1L", "B079PFX437"],
+  ["fashion", "Starter Men's Performance Visor, Amazon Exclusive, Black, One Size", "81NZLuJcg3L", "B079J7R9GD"],
+  ["home", "AmazonBasics Wide Die Cast Cabinet Handle, 6.57-inch Length (6.3-inch Hole Center), Polished Chrome, 10-Pack", "61ujp5bEaEL", "B01N6T6FC3"],
+  ["technology", "AmazonBasics Office Essentials Set with 92 Bright Multipurpose Copy Paper", "41ihWPgNwCL", "B079JJXBZ3"],
+  ["home", "Amazon Brand – Stone and Beam Avondale Wood and Metal Office Computer Desk, 60″W, Walnut", "81ji0qNlfBL", "B075Z8KXDK"],
+  ["phones", "Stone and Beam 400 Thread-Count Dobby Stripe Sateen Pillowcase Set", "81JniXAOSPL", "B07CTL5L39"],
+  ["home", "AmazonBasics Outdoor Zero Gravity Lounge Folding Chair, Burgundy", "A1o6lCeHINL", "B071V85DLN"],
+  ["luxury", "18K Yellow Gold Plated Sterling Silver Baguette Cut Created Opal Pendant Necklace, 18″", "613B57ZWFtL", "B082PFCP7Q"],
+  ["home", "Amazon Brand – Stone and Beam Rustic Wood and Iron Barn Door Hanging Wall Mirror Decor, 30 Inch Height, Natural", "91OPRYWDxXL", "B073WGGXGK"],
+  ["phones", "AmazonBasics Dual Port USB Wall Charger - 2.1 Amp", "51R43hrFEjL", "B00Q4O22EI"],
+  ["home", "AmazonBasics Everyday Flat Sheet, Double - White", "81epOOpxpWL", "B00R5WBRTE"],
+  ["luxury", "IGI Certified Lab Grown Diamond Bezel-Set Stud Earrings in 14k Yellow Gold (1.50 CT.TW., I-J Color, SI1-SI2 Clarity)", "61a1KzPpX+L", "B07SZVL865"],
+  ["home", "Amazon Brand – Rivet Uptown Mid-Century Tufted Customizable Daybed Sofa, 78″W, Platinum and amp; Silver", "91Vts5efjwL", "B075X4PRPZ"],
+  ["technology", "AmazonBasics Adjustable-Height Standing Desk Converter with Dual Monitor Arms", "41qjoiE1B-L", "B07BY1M9TW"],
+  ["health", "Revly Grass Fed Isolate", "71ZKSqzsNbL", "B07KQQY75Y"],
+  ["luxury", "Sterling Silver Diamond 7 Stones Cluster Flower Stud Earrings", "71riY24ZaxL", "B0132OXBTC"],
+  ["technology", "AmazonBasics 6-Sheet High-Security Micro-Cut Paper and Credit Card Shredder and Aleratec Shredder Lubricant Sheets (Pack of 12) Set", "41scH91K-CL", "B01DTCYENO"],
+  ["home", "AmazonBasics 100W Equivalent, Soft White, Dimmable, 10,000 Hour Lifetime, A19 LED Light Bulb | 2-Pack", "51aObIu+5vL", "B07SXLRBRJ"],
+  ["fashion", "CARE OF by PUMA Unisex Stretch Fit Sports Cap", "71KGx6i9O7L", "B07Q4VNH46"],
+  ["home", "Amazon Brand – Rivet Noah Round Modern Ash Dining Table, 35.4″W, White", "61CkJbi9zeL", "B0853Q3Z93"],
+  ["fashion", "Amazon Brand - Goodthreads Men's Merino Wool Beanie, Red, One Size", "91B5LtQ9cPL", "B07RKLJW68"],
+  ["home", "AmazonBasics Electric Coffee Bean Grinder, White", "51N7tHlWTtL", "B07SXC88N1"],
+  ["health", "Amazon Brand - Solimo Biotin and Collagen Conditioner, 33.8 fl. oz", "716du5W8jIL", "B07YT3BD6L"],
+  ["home", "Amazon Brand – Rivet Handtufted Diamond-Patterned Cotton and Wool Area Rug, 4' x 6', Cream with Orange and Blue", "910VoTl5p1L", "B07QB8K19Z"],
+  ["luxury", "Sterling Silver 2x50 Starburst Diamond-Cut Click Top Hoop Earrings", "71cQscgNasL", "B0093UQWBY"],
+  ["health", "Amazon Brand - Revly Quercetin + Bromelain, 500 mg Quercetin with 150 mg Bromelain, 50 Capsules, Vegan", "51UrOoHaAfL", "B07DR5JD9M"],
+  ["home", "AmazonCommercial Window-Mounted Air Conditioner with Remote - Cools 1000 Square Feet, 18000 BTU, Energy Star", "71H+djNgMyL", "B07Y2B738L"],
+  ["technology", "AmazonBasics USB 3.1 Type-C to HDMI Adapter - White, 5-Pack", "51dZrMGoBZL", "B07CZVM993"],
+  ["health", "Amazon Brand - Solimo Replenishing Hair Conditioner for Volume and Shine - Pack of 4 (4 bottles x 250ml)", "61fvXLCwkuL", "B07NGBHYW5"],
+  ["technology", "AmazonBasics 12-Sheet High-Security Micro-Cut Paper, CD, and Credit Card Shredder and Aleratec Shredder Lubricant Sheets (Pack of 12) Set", "41CeY8y5OCL", "B01DTBKXGM"],
+  ["health", "WHOLE FOODS MARKET CoQ10 100 MG Plus Vitamin E, 60 CT", "81K2rFnY4SL", "B074KJ6JQX"],
+  ["home", "Amazon Basics Outdoor Patio Bench Cushion - 45 x 18 x 2.5 Inches, Red", "81YLR0uscBL", "B07JQMLQ21"],
+  ["luxury", "Sterling Silver Italian 1.75 mm Diamond Cut Box Chain Necklace, 24″", "71sWmGL71uL", "B005DJAJF4"],
+  ["home", "Amazon Brand – Rivet Modern Reversible Canvas Storage Organizer Tote Set -Set of 3, Black / White", "81JB+GcCKRL", "B07JL5PLPN"],
+  ["health", "Amazon Brand - Solimo Argan Oil Deep Penetrating Oil, 3.8oz (Pack of 2)", "81KTGxFhdjL", "B083VMNYLY"],
+  ["technology", "AmazonBasics Volume Limited On-Ear Headphones for Kids - Blue/Green", "71ITHaYH8zL", "B00ZS8GWUG"],
+  ["luxury", "AGS Certified 14k White Gold Round-Cut Diamond Stud Earrings (1/2cttw, K-L Color, I1-I2 Clarity)", "717MdJeZl2L", "B075XTC1YS"],
+  ["home", "Rivet Gold and Blue Royalty Rug, 2'6″ x 7'6″,", "A1zIQrmbB8L", "B072FRKS3D"],
+  ["health", "365 Everyday Value Effervescent C Pomegranate Cranberry 1 Stick Pack, 0.28 OZ", "51OE5QaY14L", "B07NRCWW8Y"],
+  ["home", "Amazon Brand – Rivet Mid Century Modern Diamond Cut Concrete Bedside Table Desk Lamp With Light Bulb - 20 Inches", "81bZw6LZDDL", "B07374SBFM"],
+  ["fashion", "Amazon Brand - The Fix Love Mini Top Handle Crossbody Bag, Navy", "91zCDbtMe2L", "B06XPFNLVC"],
+  ["home", "Amazon Brand - Solimo 18oz Disposable Plastic Party Cups, 50 Count, Clear", "51IJi4E9SXL", "B07BKKZ5BT"],
+  ["luxury", "14K Gold 2cttw Swarovski Zirconia Round Halo Stud Earrings", "71s+A3xzvhL", "B07ZGZRS58"],
+  ["home", "Amazon Brand – Rivet King Street Industrial Floating Side Table Night Stand, Walnut, Black Metal, Glass", "818nwDLREzL", "B072ZK885L"],
+  ["technology", "AmazonBasics 17-Sheet High-Security Micro-Cut Paper Shredder and Shredder Sharpening and Lubricant Sheets (Pack of 12) Bundle", "41HvuMXmriL", "B01NAJ9GCS"],
+  ["home", "AmazonBasics Portable Air Conditioner with Remote - Cools 400 Square Feet, 10,000 BTU", "71ck7CJjPvL", "B07N6PKKWJ"],
+  ["health", "365 EVERYDAY VALUE Lavender Shampoo, 16 FZ", "513iscB1u9L", "B074XZQW7M"],
+  ["home", "Pinzon Country Crafts Charger Plates, Set of 4, Saffron", "81rZWNpeoxS", "B000GXDW42"],
+  ["fashion", "Obsidian Sunglasses for Women or Men Polarized Aviator Frame 01, Black, 58 mm", "61kO+fS4IrL", "B0764GCTXL"],
+  ["home", "Whole Foods Market Fruit Punch Juice, 16 fl oz", "31MT+R2582L", "B07DWGFPZR"],
+  ["luxury", "Amazon Collection Women's Cubic Zirconia Bar 16 Inch with 2 Inch Extender Pendant Necklace, Sterling Silver", "71Yby8ErsWL", "B07ZQG5L4Q"],
+  ["home", "AmazonBasics 5-Piece Stainless Steel Serving Set with Pearled Edge", "81NDfCK7YbL", "B0736SV4ZJ"],
+  ["phones", "AmazonBasics Slim Privacy Screen Filter for 7.9″ iPad Mini 4 / 5 2019, Antimicrobial, Anti Glare UV and Blue Light Filter (Landscape 7.9 inch, 7.7″ x 5.2″)", "71yjqmea9JL", "B07PQ7KYSF"],
+  ["home", "AmazonBasics Button Mushroom Cabinet Knob, 1.25-inch Diameter, Polished Chrome, 10-Pack", "51JleWcwtpL", "B01N135XVK"],
+  ["health", "Amazon Brand - Solimo Tartar Control Plus Antiseptic Mouth Rinse, Iceberg Blue Mint, 50.7 Fl Oz (Pack of 4)", "81DUIP07acL", "B07J58FKLF"],
+  ["technology", "AmazonBasics PlayStation 3 Wired USB Chat Headset (Officially Licensed by Sony)", "71GMgZn-m6L", "B0050SXMNE"],
+  ["home", "AmazonBasics Lightweight Super Soft Easy Care Microfiber Sheet Set with 16″ Deep Pockets - Queen, Gingham Plaid", "91DiPwSF2zL", "B014LCGW8Q"],
+  ["technology", "AmazonBasics 12-Sheet High-Security Micro-Cut Pape Shredder with Pullout Basket and Shredder Sharpening and Lubricant Sheets (Pack of 24) Bundle", "41QWJ3DSNLL", "B01NCLPT0R"],
+  ["home", "AmazonBasics Portable Air Conditioner with Remote - Cools 300 Square Feet, 8,000 BTU, AC Unit", "71OpBNfLNcL", "B07N6RTLP7"],
+  ["technology", "AmazonBasics Mini Bluetooth Speaker - Red", "91KHec4pJiL", "B00JZVPJD8"],
+  ["home", "Amazon Brand – Rivet Shag Diamond Morrocan Area Rug, 3' 11″ x 6' 7″, Cream", "A1LqO64vwfL", "B075Z9Z1C5"],
+  ["luxury", "10k White Gold Amethyst and Diamond Accent Heart-Shape Pendant Necklace, 18″", "71X3aXu+f2L", "B00L7PIR02"],
+  ["home", "Amazon Brand – Ravenna Home Contemporary Banker's Desk Lamp with LED Light Bulb, 13.5″H, Brushed Nickel", "41mff3Q8z3L", "B07ML7QBHQ"],
+  ["phones", "AmazonBasics Lightning Car Charger for iPhone", "71yIKmsR5ZL", "B00UBW0BLK"],
+  ["luxury", "Platinum-Plated Sterling Silver Princess Cut All-Around Band Ring made with Swarovski Zirconia (7.5 cttw), Size 9", "71nGli9GKBL", "B012SZYFVE"],
+  ["phones", "AmazonBasics Nylon Braided USB A to Lightning Compatible Cable - Apple MFi Certified - Dark Grey (6 Feet/1.8 Meter)", "71p11135VSL", "B01F9RH0R4"],
+  ["technology", "AmazonBasics USB 2.0 A-Male to Micro B Charger Cable (3 Pack), 3 feet, Black", "61QxGH-c8KL", "B072J1BSV6"],
+  ["home", "AmazonBasics Chambray Flat Sheet - 230 x 260 + 10 cm, Purple Dusk", "81r559leFbL", "B07T4S3Q7P"],
+  ["health", "Amazon Brand - Solimo Clarifying Pink Grapefruit Body Wash, Salicylic Acid Acne Treatment, Dermatologist Tested, 8.5 Fluid Ounce", "71yf+Ckga-L", "B079PFP5ML"],
+  ["home", "AmazonBasics Mushroom Cabinet Knob, 1.19-inch Diameter, Polished Chrome, 50-Pack", "51v0IEfOzBL", "B01MR88VZ7"],
+  ["health", "Solimo Severe Dry Skin Care Lotion with Gentle Exfoliation for Sensitive Skin, 16.9 Fluid Ounce", "71bTHU-xo8L", "B07Z9XLSWJ"],
+  ["technology", "AmazonBasics 12-Sheet Cross-Cut Paper and Credit Card Home Office Shredder and Hanging Organizer File Folders - Letter Size, Green, 25-Pack", "51858SkQtXL", "B07YKW4Y2D"],
+  ["luxury", "10k Rose Gold Diamond Accent Sideways Cross Ring", "61h11T-1KSL", "B07XVNJHNC"],
+  ["health", "Belei Triple-Peptide Eye Cream, Fragrance Free, Paraben Free, 0.5 Fluid Ounce (15 mL) and Charcoal Balancing Mask, Fragrance Free, Paraben Free, 5 Ounce (150 g)", "51X1nagML8L", "B07Z6P4N2B"],
+  ["fashion", "Amazon Brand - 206 Collective Women's Roosevelt Shearling Slide Slipper Shoe, Black, 11.5 B US", "71qyi42IJkL", "B0746MWPC6"],
+  ["technology", "AmazonBasics Washable Crayons - 8 Assorted Colors, 12-Pack", "81Kbh8Hjz6L", "B087RLM46D"],
+  ["home", "Amazon Brand – Rivet Avery Industrial Home Office Writing Desk with Metal Base, 40″W, Chestnut Brown Finish", "71RSiv8gPEL", "B082DFL4JW"],
+  ["technology", "AmazonBasics USB Type-C to Micro-B 2.0 Charger Cable Adapter Cord", "61Nn6LZKI3L", "B06WGQMXYX"],
+  ["health", "365 by Whole Foods Market, Multi-Purpose Jelly (Petroleum Free), 4 Ounce", "61hU6ThwM3L", "B085D52QTH"],
+  ["technology", "AmazonBasics 5-Way Multi Headphone Splitter, Black and 3.5mm Male to Female Stereo Audio Cable - 6 Feet (1.83 Meters)", "51oYqZAXBqL", "B07QZKCJBS"],
+  ["fashion", "Obsidian Sunglasses for Men Aviator Polarized Rectangle Frame 05, Gunmetal, 58 mm", "61V3FmrfxQL", "B07649R7GH"],
+  ["phones", "AmazonBasics 36W Two-Port USB-C Wall Charger for Tablets and Phones with Power Delivery - Black", "61PUgE5gYSL", "B087MDHQMB"],
+  ["health", "Amazon Brand - Solimo Gentle Skin Cleanser, All Skin Types, Fragrance Free, 16 Fluid Ounce", "71SI1uxTWUL", "B079P87WS9"],
+  ["fashion", "Amazon Brand - The Fix Talia L Leather Cb Bag Braided Strap, silver", "A10U8ANCukL", "B0792DDJPJ"],
+  ["luxury", "Women's Sterling Silver Rose Gold-Flashed Double Heart Ring, 6", "719giKGhXgL", "B07CTP5JZH"],
+  ["home", "Amazon Brand – Rivet Mid-Century Curved Wood Table Home Office Computer Desk, 48.4″L, Walnut", "81KyTFN5HOL", "B075ZBVZST"],
+  ["fashion", "Amazon Brand - The Fix Audrey Medium Studded Leather Satchel with Top Zip, Black", "91Joh2VdJZL", "B072C7WBPH"],
+  ["phones", "AmazonBasics Bluetooth Mono Headset", "71i6E7uQzxL", "B00YCBCLCI"],
+  ["health", "365 EVERYDAY VALUE Fragrance Free Conditioner, 16 FZ", "51WEA1rkhpL", "B074XXSSRV"],
+  ["technology", "AmazonBasics 5-Way Multi Headphone Audio Splitter Connector, Lime Green", "61Q9X5CAWKL", "B0716ZWX4K"],
+  ["fashion", "The Drop Avalon Shopper Tote Bag, Black", "91MpTKzTWOL", "B07QR7LYMZ"],
+  ["luxury", "14K Gold 2cttw Swarovski Zirconia Round Stud Earrings", "61eVqZDk8VL", "B07ZH2365X"],
+  ["technology", "AmazonBasics USB 3.1 Type-C to HDMI Adapter - Black, 5-Pack", "61IeQe69W-L", "B07CZSB3VK"],
+  ["home", "AmazonBasics 75W Equivalent, Soft White, Dimmable, 10,000 Hour Lifetime, A19 LED Light Bulb | 16-Pack", "61DJ7dAsWXL", "B07STDWMXT"],
+  ["health", "Amazon Brand - Solimo Multi Action Antiseptic Rinse, Alcohol Free, Fresh Mint, 1 Liter (Pack of 4) and Solimo Tall Kitchen Drawstring Trash Bags, 13 Gallon, 120 Count", "61xG04WcGDL", "B083VB3R3Y"],
+  ["home", "Amazon Brand – Rivet Contemporary Striated Jute Rug, 13' x 9' 3″, Linen", "A1npizpCDDL", "B07B4ZNV87"],
+  ["fashion", "Amazon Brand - find. Women’s Espadrille Moccasins, Brown (Tan), US 10.5", "71e20ChxxcL", "B075T4G69C"],
+  ["home", "Amazon Brand – Stone and Beam Classic Rectangular Flat Frame Mirror, 80″H, Beige Finish", "81sUDX3wCML", "B0718ZKL8B"],
+  ["luxury", "ellie byrd 10k Gold Two Tone Initial ″W″ Disc Necklace, 18″", "61fF1S4lpZL", "B01LZ7XNZY"],
+  ["home", "Amazon Brand – Ravenna Home Contemporary Metal Table Lamp with Acrylic Accents, LED Bulb Included, 19.5″H, Brushed Nickel", "419jSM-lk1L", "B0824FLN7H"],
+  ["luxury", "10k White Gold Diamond Accent Cross Ring", "61svSmu6J0L", "B07XVN9LVG"],
+  ["home", "Amazon Brand - Solimo Pink Lemonade Drink Mix Singles (10 packets)", "61tmJjefPKL", "B07FFKX55S"],
+  ["luxury", "10k White Gold Diamond Heart Ring (0.03 cttw, I-J Color, I2-I3 Clarity), Size 9", "71Iqn-08JuL", "B000XECJK2"],
+  ["technology", "AmazonBasics Stretch Wrap - 5″ x 1000', 70 Gauge, Packing Wrap. 2 Pack", "61naIbkfaaL", "B08B5NP7GF"],
+  ["home", "AmazonBasics Gaming Computer Desk with Storage for Controller, Headphone and Speaker - Black", "81Hk+ygGWdL", "B07QX2BYDH"],
+  ["technology", "AmazonBasics Dual Monitor Arms with Single Monitor Arm", "41XJNVx7nNL", "B07KNDPHT4"],
+  ["home", "AmazonBasics Compostable Plate, 500-Pack", "61w4fs2ESyL", "B07K4ZQ5RT"],
+  ["fashion", "Amazon Brand - 206 Collective Women's Eve Stiletto Heel Dress Sandal-Low Heeled", "71Q5tyDq0KL", "B078B1H6CX"],
+  ["home", "Amazon Brand – Stone and Beam Tri-Ply Stainless Steel Stockpot, 12-Quart", "81Mw1ky7NgL", "B07BLCDMJJ"],
+  ["health", "Amazon Elements Vitamin B12 Methylcobalamin 5000 mcg - Normal Energy Production and Metabolism, Immune System Support - 2 Month Supply (65 Berry Flavored Lozenges)", "716oBOvW6dL", "B075DC51YC"],
+  ["phones", "AmazonBasics One-Port USB Wall Charger (2.4 Amp) - Black (2-Pack) (UK version)", "51bPSW3NCmL", "B0773KLD71"],
+  ["health", "Amazon Brand - Solimo Extreme Moisturizing Lotion for Dry, Sensitive Skin, Fragrance Free, 16 fl oz", "71y1LtFBdkL", "B07SWJCYSC"],
+  ["technology", "AmazonBasics DisplayPort to HDMI Monitor Adapter - 5-Pack", "61nYzb2T+NL", "B07QB6L2CN"],
+  ["luxury", "Platinum-plated Sterling Silver Princess-Cut Solitaire Ring made with Swarovski Zirconia (2 cttw), Size 5", "71d5BBN-lwL", "B014WC3AJY"],
+  ["technology", "AmazonBasics Premium Dual Monitor Stand - Lift Engine Arm Mount, Aluminum - Black Bundle with AmazonBasics Notebook Laptop Stand Arm Mount Tray", "515Ef-VYp3L", "B083C3LXPH"],
+  ["home", "AmazonBasics Handleset with Tulip Knob - Single Cylinder - Satin Nickel", "71S-Tx+Qi7L", "B07J4VK742"],
+  ["technology", "AmazonBasics Premium Single Monitor Stand - Lift Engine Arm Mount, Aluminum - Black Bundle with AmazonBasics Notebook Laptop Stand Arm Mount Tray", "51zlU7+sWEL", "B06WWJJPRW"],
+  ["phones", "AmazonBasics Dual-Port USB Wall Charger (2.4 Amp) - White (UK version)", "41+XT8ItV3L", "B0773K5ST1"],
+  ["technology", "AmazonBasics Mini Bluetooth Speaker - Gray", "81yxpHbGqnL", "B00JZVPKE6"],
+  ["home", "Amazon Brand – Stone and Beam Classic Stripe Outdoor Throw Pillow - 20 x 20 Inch, Pearl Grey", "91zNuprCnlL", "B07JLSSW6K"],
+  ["technology", "AmazonBasics DisplayPort to DisplayPort HD Display Cable - 10 Feet", "51oMO5QxnKL", "B01J8S7624"],
+  ["phones", "AmazonBasics One-Port USB Wall Charger for Phone, iPad, and Tablet, 12W - White", "61UK90yOFLL", "B0773BHCV1"],
+  ["technology", "AmazonBasics Wireless Computer Mouse with Nano Receiver Bundle with AmazonBasics 14-Inch Laptop Sleeve - Black", "51lUml+I3TL", "B07SLVTSBF"],
+  ["luxury", "18K Yellow Gold Plated Sterling Silver Created Blue Spinel Stud Earrings", "61jkFBGl2xL", "B082PRHFHH"],
+  ["home", "Amazon Brand – Ravenna Home Morley Classic Round Pedestal Side End Table, 20″W, Black", "61LPL7xbdLL", "B07DBB7FVL"],
+  ["luxury", "Amazon Collection 10k White Gold Diamond Accent Sideways Cross Ring", "61YpzWgfkEL", "B07XVPBX2T"],
+  ["home", "AmazonBasics Large 19-Inch Handled Serving Tray - Acacia Wood Matte Texture", "817LWMJb6fL", "B08989KYNV"],
+  ["phones", "iMW Low Profile TV Dock for Nintendo Switch", "71M2957D1zL", "B07S8X2HQJ"],
+  ["home", "Amazon Basics Rectangular Wall Mirror 24″ x 36″ - Standard Trim, White", "61-fxZ3uIoL", "B07RPPBNR2"],
+  ["technology", "AmazonBasics In-Ear Headphones with Universal Mic - Black", "51CgCrj6ZXL", "B01F2O1GRY"],
+  ["home", "Amazon Brand – Stone and Beam Larson Industrial Wood and Metal Nesting Side End Tables, 24″W, Set of 3, Walnut", "914DnTeCHyL", "B075Z8629F"],
+  ["fashion", "Amazon Brand - The Fix Women's Daniella Block-Heel Ankle Bootie, Pine Green, 9 B US", "81fF5UOwkbL", "B072V7ZXY1"],
+  ["home", "AmazonBasics Set of 4 storage boxes - 4x 5 l", "51EjOKvJNBL", "B0784NFM2M"],
+  ["technology", "AmazonBasics Computer Speakers for Desktop or Laptop PC | USB-Powered", "91Qr45nRJAL", "B07D7TV5J3"],
+  ["home", "Pinzon Country Crafts Square Salad Plates, Set of 4, Florentina White", "71KoVQ4KorS", "B000G0F3CY"],
+  ["luxury", "Platinum-Plated Sterling Sterling Silver Swarovski Zirconia Princess-Cut Solitaire Pendant Necklace (18″), also Available in Sets", "61MMMoI90oL", "B075BY566C"],
+  ["home", "Amazon Brand – Rivet Modern Geometric Triangle Wool Area Rug, 4 x 6 Foot, Blue Ivory", "A1w0JXDFawL", "B0732DDNK8"],
+  ["technology", "AmazonBasics Wired Keyboard, Keyboard only (1-Pack)", "81PLqxtrJ3L", "B005EOWBHC"],
+  ["home", "Ravenna Home Classic Plank-Top End Table, 18″W, White Wood", "6105lb-JeAL", "B07NYSJH2F"],
+  ["technology", "AmazonBasics 24-Sheet Cross-Cut Paper Shredder with Pullout Basket and Shredder Sharpening and Lubricant Sheets (Pack of 24) Bundle", "41Iw9cEe1AL", "B01MSZ5GUM"],
+  ["home", "Amazon Brand – Stone and Beam Bishop Modern Wood King Bed, 79″W, Weathered Oak", "81j1xWw5xgL", "B07B4VY11Z"],
+  ["luxury", "IGI Certified 14k White Gold Round Diamond Stud Earrings (2 cttw, H-I Color, I1 Clarity)", "41Yr4djJ6NL", "B00APTO8TU"],
+  ["phones", "AmazonBasics Car DC Charger for Nintendo Switch - 6 Foot Cable, Black", "615NrJ3dluL", "B0719SSD99"],
+  ["luxury", "10k Rose Gold Diamond Accent Cross Ring", "61uyXL4uQIL", "B07XVPBKXK"],
+  ["home", "Amazon Brand – Rivet Rione Modern Upholstered Swivel Chair with Rounded Back, 30.3″W, Stucco", "91k6zRXbaLL", "B0853NR959"],
+  ["health", "Amazon Brand - Solimo Clean Plus Toothbrushes, 10 Count", "71fqDhB6fCL", "B07CMHRZRT"],
+  ["fashion", "find. Men's Low-Top Sneaker, Beige Suede, 6 UK", "71pdp5uZzGL", "B0812BTWSF"],
+  ["health", "Amazon Brand - Revly Vegan Biotin Complex - Hair, Skin, Nails - 60 Gummies (2,500 mcg Biotin per serving, with Vitamin C and E), Gluten Free, Non-GMO", "61Ee-IjIrNL", "B07D7WJQQ3"],
+  ["luxury", "18K Yellow Gold Plated Sterling Silver Baguette Cut Created Alex Cirundum Pendant Necklace, 18″", "71Rb8z6XyML", "B082PFWPLK"],
+  ["home", "AmazonBasics 20-Piece Stainless Steel Modern Finish Flatware Set, Service for 4", "711rKYpfhhL", "B07VJJ5FFD"],
+  ["luxury", "Lab Grown Diamond Shared Prong Wedding Band in 14k White Gold (1/2 CT.TW., I-J Color, SI1-SI2 Clarity), Size 5", "619ZN8y+36L", "B07SW4NR7R"],
+  ["home", "Strathwood Chaise Lounge Cushion, Forest Green", "3152ZF8MY9L", "B002KQ53O0"],
+  ["health", "365 EVERYDAY VALUE Citrus Grapefruit Shampoo, 16 FZ", "519ztQtkPuL", "B0752LHJMZ"],
+  ["technology", "AmazonBasics Wide Ruled Loose Leaf Filler Paper, 200-Sheet, 10.5″ x 8″, 6-Pack", "61DN5ZsLdiL", "B07D2PTHTH"],
+  ["home", "Amazon Brand – Rivet Modern Ultrathin LED-Integrated Table Lamp, 20″H, Pink", "61TaQzD7oGL", "B082DPN7VL"],
+  ["technology", "AmazonBasics AC Powered 2.1 30W Bluetooth Computer Speakers with Subwoofer", "81eu+GuuyJL", "B07J647XGT"],
+  ["luxury", "Rose Gold Plated Sterling Silver Antique Drop Earrings set with Round Cut Swarovski Zirconia (3.5 cttw)", "91jRR7lH12L", "B00NFSDU0Q"],
+  ["fashion", "Obsidian Sunglasses for Women or Men Aviator Frame 03, Gold, 61 mm", "6130n91R4AL", "B0764GCTY6"],
+  ["luxury", "18K Yellow Gold Plated Sterling Silver Cubic Zirconia Stud Earrings", "61LKI5duRYL", "B082PRFCXK"],
+  ["fashion", "find. Men's Moccasin Boot, Blue Suede, womens 8", "81GBifcCTyL", "B0812C49TC"],
+  ["health", "Amazon Brand - Solimo Dandruff Shampoo, Normal to Oily Hair, 14.2 Fluid Ounce", "71AXd9Y1mdL", "B07SWJ3QJJ"],
+  ["home", "Amazon Brand – Stone and Beam Alejandra Unfinished Wood Kitchen Island Bar Cart with Wheels, Brown", "91I7EfLhH7L", "B07B78LXZ1"],
+  ["technology", "AmazonBasics Wireless Keyboard and Optical Mouse Combo", "81JW1NTZEVL", "B00B7GV4JC"],
+  ["home", "Amazon Brand – Rivet High Contrast Black and White Global Geometric 100% Cotton Throw Blanket", "91v0gEmqbRL", "B075X5B8CQ"],
+  ["technology", "AmazonBasics Black 3-Button USB Wired Computer Mouse for Mac PC", "51yYnSVww-L", "B07538T649"],
+  ["fashion", "AmazonBasics Lightweight Packable Hiking Travel Day Pack Backpack - 17.5 x 17.5 x 11.5 Inches, 25 Liter, Orange", "91st5RiMpGL", "B01AIVT6NM"],
+  ["health", "Amazon Brand - Solimo 2-in-1 Dandruff Shampoo and Conditioner, Gentle and pH Balanced, 14.2 Fluid Ounce (Pack of 6) and Solimo Body Wash, Cool Mist Scent, 21 Fl Oz (Pack of 4)", "61Wm8wda6-L", "B083VB4HDC"],
+  ["technology", "AmazonBasics 1/8-Inch Push Pins Map Tacks 10 Colors (Each Color 100 PCS) - 1000-Pack", "51aqq7Ck9nL", "B07VF4CLR7"],
+  ["home", "Amazon Brand – Stone and Beam Vintage Industrial Glass Flush-Mount Light with Bulb, 8.14″H, Gold", "71eZSSrIlnL", "B07HK3HJPL"],
+  ["technology", "AmazonBasics Volume Limited On-Ear Headphones for Kids - Pink/Orange with 5-Way Headphone Splitter", "41JUNOVX+RL", "B079MXD7GW"],
+  ["home", "Amazon Basics Tufted Outdoor Square Seat Patio Cushion - Pack of 2, Red Stripe", "91XM523rZgL", "B07JQX8S2X"],
+  ["health", "Amazon Basic Care ADVANTAGE® CARE Electrolyte Solution, Blue Raspberry, helps prevent dehydration, 33.8 Fluid Ounce", "71EqGVtqG-L", "B07KK53NB3"],
+  ["home", "Strathwood Teak Chaise Lounge With Side Table", "41PNE6MK2NL", "B000BLFDWS"],
+  ["health", "365 EVERYDAY VALUE Herbal Mint Conditioner, 16 FZ", "51GKI++46zL", "B074XZCR5M"],
+  ["home", "AmazonBasics Euro Bar Cabinet Handle (1/2-inch Diameter), 5.38-inch Length (3-inch Hole Center), Polished Chrome, 25-Pack", "61ckhk+CMiL", "B01NBWHGY1"],
+  ["fashion", "Amazon Brand - find. Women's Ankle Boots, Red Plum), US 6", "71iz4W9spoL", "B07PKWNJ3K"],
+  ["home", "AmazonBasics Modern Bin Cup Drawer Pull, 4.13-inch Length (3-inch Hole Center), Oil Rubbed Bronze, 10-Pack", "61csBlOvs7L", "B01MR897RC"],
+  ["health", "Amazon Elements Vitamin B12 Methylcobalamin 5000mcg, 65 Berry Flavored Lozenges, 2 Month Supply and Biotin 5000 mcg, Vegan, 130 Capsules (4 Month Supply)", "51f4-7vQzLL", "B083VB2NB7"],
+  ["home", "Pinzon Italian Pasta Drying Rack, Wood", "81j+sQreVOL", "B002QXM5NE"],
+  ["technology", "AmazonBasics Washable Crayons - 24 Assorted Colors, 4-Pack", "8117KEFanWL", "B087RKW5NF"],
+  ["home", "AmazonCommercial 65 Watt Equivalent, 4-Inch Recessed Downlight, Dimmable, Round LED Light Bulb | Warm White, 6-Pack", "51bW2oD1EmL", "B07PZH5XM4"],
+  ["health", "Amazon Brand - Solimo Adult Multivitamin, 150 Gummies, 75-Day Supply and Solimo Vitamin D3 2000 IU, 160 Gummies (2 Gummies per Serving)", "51YUq95DM9L", "B083V9YJLX"],
+  ["home", "AmazonBasics Barn Door Handle Pull Set - Rustic Flower, Black", "61Pslf6YJxL", "B088Y6WPMG"],
+  ["technology", "AmazonBasics Bluetooth AZERTY (French Layout) Keyboard for Apple iPad / iPhone Black", "71vqe12nlsL", "B008O4H3T0"],
+  ["home", "Amazon Brand - Ravenna Home 4-Light Pendant Light with Faux Wood Accents, Vintage Edison Candelabra Bulbs Included, 62.4″H, Matte Black", "61swV6XsvzL", "B0828FDYQ2"],
+  ["luxury", "IGI Certified Lab Grown Diamond Anniversary Ring in 14k White Gold (3/4 CT.TW., I-J Color, SI1-SI2 Clarity), Size 7", "619aXYWDlfL", "B07SW4YQJZ"],
+  ["home", "Amazon Brand – Stone and Beam Modern Home Office Writing Desk with Recessed Metal Handles, 48″W, Black", "61Reyr6ZPpL", "B082JJJKT3"],
+  ["health", "Amazon Brand - Solimo Detangler Spray, 10 fl. Oz (Pack of 3)", "714EbpY2Q5L", "B081SG8FBW"],
+  ["fashion", "find. Chunky Sole Leather Chelsea Boots, Red, 4 UK", "71o4smk9zFL", "B07VP5QGG8"],
+  ["technology", "AmazonBasics 12-Sheet Cross-Cut Paper and Credit Card Home Office Shredder and SP24 Paper Shredder Sharpening and Lubricant Sheets - Pack of 24", "51Pt7Ecb8LL", "B07YKXGZSN"],
+  ["fashion", "Starter Men's STAR-FIT Flat Brim Cap, Amazon Exclusive, Black/Vapor Grey, Small/Medium", "81gsK9kwOIL", "B079J7QX7H"],
+  ["health", "Amazon Brand - Solimo One Daily Prenatal Multivitamin, 60 Softgels, 2 Month Supply (Packaging May Vary) and Solimo Prenatal Vitamins and DHA, 90 Gummies, 45-Day Supply", "51ADqXM+iyL", "B083V9Y464"],
+  ["luxury", "Women's Sterling Silver AAA Cubic Zirconia Mom Double Heart Pendant Necklace, Rose Gold, One Size", "718w60F0iUL", "B07RT8ZRMN"],
+  ["health", "Amazon Brand - Solimo Soft and Sleek Shampoo, 28 Fluid Ounce and Solimo Soft and Sleek Conditioner for Dry or Damaged Hair, 28 Fluid Ounce", "514PSecwonL", "B083VB94T9"],
+  ["home", "Amazon Brand – Rivet Thomas Modern Leather Sofa Couch, 81.5″W, Caramel", "81BIYLN5i3L", "B07JW72ZQ8"],
+  ["technology", "AmazonBasics 12-Sheet Cross-Cut Paper and Credit Card Home Office Shredder and SP12A Paper Shredder Sharpening and Lubricant Sheets - Pack of 12", "512QTadfWFL", "B07YKW2XLK"],
+  ["home", "Amazon Brand – Stone and Beam Striated Velvet Linen-Look Decorative Throw Pillow, 17″ x 17″, Vanilla", "912XNDpWk3L", "B074VKWJWP"],
+  ["technology", "AmazonBasics Lightweight On-Ear Wired Headphones", "71xuT6vYBuL", "B07K8XPS7J"],
+  ["luxury", "Amazon Collection Women's 14K Over Sterling Silver 2.5X30 Starburst Diamond-Cut Click Top Hoop Earrings, Rose Gold, One Size", "71V7CTpjruL", "B07ZD4B8DJ"],
+  ["technology", "AmazonBasics Multipurpose Copy Printer Paper - White, 8.5 x 11 Inches, 5 Ream Case (2,500 Sheets) and Pre-sharpened Wood Cased #2 HB Pencils, 150 Pack", "51KxujATlLL", "B07YKWQB2P"],
+  ["home", "Amazon Brand - Solimo Lemonade Drink Mix Singles (10 packets)", "61BghZ-tjXL", "B07HHLDV56"],
+  ["luxury", "IGI Certified Lab Grown Diamond Halo Engagement Ring in 14k White Gold (1.0 CT.TW., I-J Color, SI1-SI2 Clarity), Size 7", "611-wlTe8nL", "B07SYR6QSV"],
+  ["home", "Amazon Brand - Solimo Drink Mix", "612gTKJ2dKL", "B07VDLJSFW"],
+  ["health", "365 EVERYDAY VALUE Acne Care Charcoal Wash, 6 FZ", "71DOwKxiRVL", "B07GL678C7"],
+  ["home", "AmazonBasics Chambray Flat Sheet - 275 x 275 + 10 cm, Soft Navy", "91YCk5umrTL", "B07T6VTR53"],
+  ["fashion", "Amazon Brand - The Fix Women's Lizzie Block Heel Ruffled Sandal Heeled, Bubble Gum Pink Suede, 10 B US", "71kQdk-ss1L", "B076ZYRXZ1"],
+  ["home", "Amazon Brand – Rivet Geometric Wool Area Rug, 8 x 10 Foot, Blue, Ivory", "9140Pkb1d6L", "B07B4WGHB6"],
+  ["health", "Amazon Brand - Solimo Men Daily 3-In-1 (Face, Hair, Body) Shower Gel- Pack of 6 (6 bottles x 400 ml)", "71krD17FOSL", "B07NGHQF4Z"],
+  ["home", "Amazon Brand – Stone and Beam Vintage Indoor Outdoor Wall Sconce with Light Bulb And Clear Glass Shade- 7 x 7 x 11.5 Inches, Antique Bronze", "71YSYFmeyLL", "B07HK3TM6S"],
+  ["technology", "AmazonBasics Correction Tape, 10-Pack", "81p3AtWt-mL", "B0739X3GPT"],
+  ["home", "Stone and Beam Contemporary Rikki Border Jute Rug, 5' x 8' Oval, White", "A1y8SSyr7DL", "B075TZF1TT"],
+  ["fashion", "Starter Men's Lightweight Performance Running Cap, Amazon Exclusive, Bronze Green, One Size", "91Jz1unUc4L", "B079JKKBM9"],
+  ["home", "Amazon Brand – Stone and Beam Andover Leather Left-Facing U-Shaped Sectional, 134″W, Driftwood", "61Xyzq7V9jL", "B07BW8VJ4N"],
+  ["technology", "AmazonBasics Double Braided Nylon USB 2.0 A to Micro B Cable, 6 Feet, Silver", "51JnC+0Xh1L", "B074VN51JT"],
+  ["home", "AmazonCommercial 75 Watt Equivalent, 15000 Hours, Dimmable, 800 Lumens, Energy Star Compliant, E26 Base, PAR30 Short Neck LED Light Bulb - Pack of 6, Soft White", "61VEpIEluxL", "B084CDHR3W"],
+  ["luxury", "14k Yellow Gold-Filled Letter ″K″ Charm Pendant Necklace, 18″", "71rIrplXMOL", "B016RNUEYA"],
+  ["phones", "AmazonBasics USB-C to Lightning Cable, MFi Certified Apple Charger for iPhone 11 Pro/11 Pro Max - White, 3-Foot", "51pP+3OH0bL", "B07XS5ZPF3"],
+  ["home", "Amazon Brand – Rivet Mid Century Modern Wall Mounted Plug-In Sconce, 7.25″H, Gold", "81Lumh1-WhL", "B07376VCCV"],
+  ["technology", "AmazonBasics Micro Bluetooth Speaker - Red", "81+IL0ZonRL", "B00LLJ58ME"],
+  ["health", "Solimo Amazon Brand Antiseptic Mouthwash, Mint Flavor, 1 Liter (Pack of 6)", "819aHuhe5KL", "B07WDYYL7N"],
+  ["fashion", "Amazonbasics Classic Backpack with Gel Ink Pens, Classic Notebook, and 3-Ring Binder", "417tBAmlPbL", "B07G8ZSM5K"],
+  ["home", "Amazon Brand – Ravenna Home Traditional Plug-In Wall Sconce with Linen Shade, LED Bulb Included, 11.75″H, Brushed Nickel", "41+ghTW151L", "B0824FBSPV"],
+  ["technology", "AmazonBasics Bullet/Chisel Reversible Tip Chalk Markers, Bright Colors, Bold Point", "81ANTrCmA9L", "B07S9G3VGF"],
+  ["health", "Amazon Brand - Solimo Dry Floor Mop Pads, 36 Count (2 Packs of 18 Cloths)", "61jjMtpP1GL", "B07Q4N6SQC"],
+  ["phones", "AmaonBasics 5V 2.4A Straight Cable Lightning Car Charger", "51M52smp2ML", "B07586VK1V"],
+  ["health", "Whole Foods Market, Daily Cleansing Bar, Acne Treatment, 4 oz", "81FRYE+mTDL", "B074MH2R7F"],
+  ["home", "Stone and Beam Beige Swatch, Stone and Beam", "51Po2ex1nSL", "B07CSVPHXN"],
+  ["fashion", "Starter Women's Lightweight Performance Running Cap, Amazon Exclusive", "91x8+Ze47gL", "B079JKQ23V"],
+  ["home", "Amazon Brand – Stone and Beam Round Ceramic Table Lamp With Light Bulb and White Shade - 11 x 11 x 20 Inches, Cyan Blue", "81tfiKij2tL", "B073751DML"],
+  ["fashion", "Amazon Brand - The Fix Women's Giana Open Toe Bootie with Pearl Buckle, bright white leather, 6.5 B US", "71MK3xWAArL", "B0788LWHBH"],
+  ["home", "Strathwood Teak Deck Box", "410mVD0PCwL", "B000H7FVSC"],
+  ["health", "Amazon Brand - Mama Bear Vegan Kids Vitamin C, 60 Gummies, Immune Health, 125 mg Vitamin C per gummy", "51LoJX-PVqL", "B07C2CWV4T"],
+  ["home", "Amazon Brand – Stone and Beam Stoneware Round Decorative Jewelry Box - 3.75 x 4.75 Inches, Sage", "91wXCZKaf8L", "B075HXHKVF"],
+  ["health", "365 Everday Value, Mutlitvitamin, Kid's Gummy, 180 Count", "818jVVlF-yL", "B084LMHYJF"],
+  ["home", "Amazon Brand – Stone and Beam Andover Modern Loveseat Sofa, 67″W, Pewter", "91VpJaJevJL", "B07B4P4M31"],
+  ["fashion", "AmazonBasics Origami Active Backpack", "91baO-Zo3WL", "B07TCJ4YK1"],
+  ["home", "Amazon Brand – Rivet Blanchard Living Room Chair with Swivel Base, 40″H, Stucco", "91Kzh6vpWNL", "B07QCMBCX7"],
+  ["technology", "AmazonBasics 6-Sheet High-Security Micro-Cut Paper and Credit Card Home Office Shredder", "914EbSqVK+L", "B00Q3KFX8U"],
+  ["home", "AmazonBasics Ultra-Soft Cotton Fitted Sheet - King, Midnight Blue", "71xLOci8SvL", "B07CC62X5P"],
+  ["technology", "AmazonBasics Lightweight On-Ear Headphones - White + AmazonBasics 5-Way Multi Headphone Splitterr", "51rHGETUwZL", "B079HMQJ78"],
+  ["home", "AmazonBasics H11 Vacuum Dust Bags with Odour control for Hoover Pack of 4", "71hSZKJO8bL", "B073HJM3L4"],
+  ["technology", "AmazonBasics USB 3.0 Printer Type Cable - A-Male to B-Male Adapter Cord", "71SD3InIKvL", "B00L90R2H4"],
+  ["home", "AmazonBasics Window-Mounted Air Conditioner with Remote - Cools 400 Square Feet, 10000 BTU, AC Unit", "81x5gbISj-L", "B07N6LKT54"],
+  ["technology", "AmazonBasics Wireless Trackball Mouse", "71lMgtxpDmL", "B07G28NF3L"],
+  ["home", "Amazon Brand – Rivet Mid-Century Modern Double Glass Globe Wall Sconce With Light Bulb - 5 x 6 x 13.5 Inches, Matte Black", "71q-sJXmxgL", "B07B4YXXP1"],
+  ["health", "Solimo 2-in-1 Dandruff Shampoo and Conditioner, Clean Apple Scent, 23.7 Fluid Ounce (Pack of 2)", "81VWRc-P0TL", "B07QK8S3BZ"],
+  ["home", "Amazon Brand – Stone and Beam Glenwood Industrial Metal Accent Nightstand End Table, 23″H, Oak", "91WEdmzCWCL", "B071FJR46L"],
+  ["technology", "AmazonBasics Letter Tray - Blue and White - 2 Pack", "71MCI6ONGTL", "B0897RSRG8"],
+  ["home", "Amazon Brand – Stone and Beam Chase Casual Wood and Rattan Bedroom Nightstand, 36″, Natural", "91T6HCMihhL", "B07B4W5RF7"],
+  ["technology", "AmazonBasics Wireless Mouse with Nano Receiver and Mini Gaming Mouse Pad, Black", "51P+TvXbBzL", "B07537HZ5K"],
+  ["health", "Amazon Brand - Solimo Liquid Hand Soap Refill, Mango and Coconut Water, 56 Fluid Ounce", "719vfuX6ByL", "B079PFRR6M"],
+  ["home", "AmazonBasics Contemporary Stamford Door Lever with Lock, Entry, Satin Nickel", "71ZM3of6aKL", "B07J51F4WH"],
+  ["luxury", "Amazon Essentials Plated Sterling Silver Hinged Huggie Hoop Earrings", "71ON-+kOrgL", "B00AAP31W4"],
+  ["fashion", "Obsidian Sunglasses for Women Fashion Round Frame 09 , Tortoise/Gold, 54 mm", "61IG+nVZeyL", "B0764B2WB3"],
+  ["home", "AmazonBasics Window-Mounted Air Conditioner with Remote - Cools 250 Square Feet, 6000 BTU, Energy Star, Energy Star", "81-ujlyyh2L", "B07Y2CND3Q"],
+  ["luxury", "10k White Gold Created Pink Sapphire and Diamond Accent Flame Pendant Necklace, 18″", "71zn4FkoTbL", "B073JDTS6F"],
+  ["home", "AmazonBasics Tritan Hammered Texture Highball Glasses - 18-Ounce, Set of 4", "81g-Kw7rbYL", "B089899X8Q"],
+  ["luxury", "14k Yellow Gold Bezel Set Solitaire Adjustable Pendant Necklace (1/2cttw, J-K Color, I1-I2 Clarity), 16″ + 2″ Extender", "71bfXgtbzuL", "B01GUYFJSM"],
+  ["phones", "AmazonBasics 2-Port USB Car Charger with 2.1 Amp Total Output (Black)", "81VV9TE-+2L", "B00511PS3C"],
+  ["technology", "AmazonBasics Case with Kickstand for Bose SoundLink Micro Bluetooth Speaker", "51yP7gn1EpL", "B0765XL317"],
+  ["luxury", "Women's Herringbone Chain Necklace, Sterling Silver, 24", "81X7AXfoCoL", "B07ZQFD2CQ"],
+  ["home", "Amazon Brand – Rivet Abstract Pattern Throw Pillow Cover - 20 x 20 Inch, Grey", "B1I9jpGtavS", "B07C8WCWWK"],
+  ["luxury", "Gold Plated Sterling Silver Angel Wing Drop Earrings", "816AqG2I6bL", "B00B3RE7OO"],
+  ["health", "Amazon Brand - Solimo Body Wash, Pink Himalayan Salt and Water Lily Scent, 21 Fluid Ounce (Pack of 4) and Solimo Body Wash, Cool Mist Scent, 21 Fl Oz (Pack of 4)", "61SVx0DqaFL", "B083V9WJWH"],
+  ["home", "Amazon Brand – Ravenna Home Classic Paisley Throw Pillow - 24 x 12 Inch, Aqua", "A1KPFhheAVL", "B07MF1TZFT"],
+  ["luxury", "Amazon Collection 10k Yellow Gold Diamond Accent Cross Ring", "610W9J3NyfL", "B07XVNZNKV"],
+  ["home", "Amazon Brand – Ravenna Home Glass Stacked Ball Buffet Table Lamp with LED Light Bulb - 31 Inches, Dark Bronze with White Linen Shade", "41I52ooJnEL", "B07DBHW7X6"],
+  ["phones", "Popular TPU Material Black Skin Case for Iphone 4/4S 140414500", "51PywSx5qRL", "B00JO92GSM"],
+  ["home", "Amazon Brand – Stone and Beam Rustic Casual Wood Bookcase with Doors, 36″W, Grey", "91K58monaJL", "B07B7DL32H"],
+  ["technology", "AmazonBasics Micro Bluetooth Speaker (Blue) and 3.5mm Male to Male Stereo Audio Cable (2 Feet) Set", "41SGXbFH3sL", "B01FJEEW1Y"],
+  ["home", "AmazonBasics Classic, Home Office Computer Desk With Shelves, Black", "71dTLmibFSL", "B07PVL2N3D"],
+  ["fashion", "Amazon Brand - Daily Ritual Women's Animal Print Fuzzy Knit Scarf, Beanie, and Mittens Set, Animal Print Beanie, One Size", "9119rLf1DYL", "B07QJ7VRLR"],
+  ["luxury", "Amazon Collection Women's 14K Plated Cubic Zirconia Bar 16 Inch with 2 Inch Extender Pendant Necklace, Yellow Gold", "71BM2t3qC4L", "B07ZQFP1NP"],
+  ["technology", "AmazonBasics Large Portable Bluetooth Speaker", "91Bdh4tDlnL", "B00GUTY132"],
+  ["fashion", "Amazon Brand - find. women's Wedge Leather, (Orange), 4", "81H3pGOIVmL", "B07Z59KXLJ"],
+  ["health", "Amazon Brand - Solimo Coconut Oil Shampoo, 13 fl. Oz", "71YA3mLHqUL", "B081SH7GX9"],
+  ["home", "AmazonCommercial Plastic Shot Glass, 2 oz, Multicolor, Pack of 100", "81cIa2difSL", "B08C3SW7V9"],
+  ["luxury", "Sterling Silver ″Love Life Be Brave″ Cuff Bracelet, 6″", "71aKYn76ERL", "B002BH529E"],
+  ["home", "Amazon Basics Tufted Outdoor High Back Patio Chair Cushion- Khaki", "51+TVjIAWnL", "B07JY3BQNG"],
+  ["health", "Amazon Brand - Solimo Men's Firm Styling Gel, 8.4oz (Pack of 3)", "91nKmMQp2ZL", "B083VMDV2Y"],
+  ["home", "AmazonBasics Tritan Wine Glasses - 20-Ounce, Set of 4", "71WySggr-IL", "B0898B96KM"],
+  ["technology", "AmazonBasics USB-Powered PC Computer Speakers with Dynamic Sound | Black", "81IEOd-7PxL", "B07DDK3W5D"],
+  ["home", "Amazon Brand – Ravenna Home Traditional Metal Downbridge Desk Lamp with Adjustable Shade, LED Bulb Included, 19.25″H, Dark Bronze", "41EbVQAXR6L", "B0824FD7R1"],
+  ["phones", "Otterbox Commuter Series Case for iPhone 6 and AmazonBasics Lightning Cable (6-Feet) Pack", "51plT9CGkEL", "B01535GQ9A"],
+  ["luxury", "IGI Certified 18k White Gold Lab Created Diamond Stud Earrings (3/4 cttw, G-H Color, VS1-VS2 Clarity)", "61iCrvaORhL", "B017XDCYK0"],
+  ["phones", "AmazonBasics Shell Case for iPhone 3G, 3GS (Red/Black)", "71EeswOzxQL", "B002VPE1NO"],
+  ["home", "AmazonBasics Compostable Plates, 6-Inches, Pack of 125", "51+jBq6YC7L", "B07ZL43TBP"],
+  ["health", "Solimo Argan Oil Conditioner, 13oz (Single) and Argan Oil Shampoo, 13oz (Pack of 3)", "51BVksFI8QL", "B083V9KP7C"],
+  ["home", "Amazon Brand – Rivet King Street Industrial Cabinet Media Console Table With Functional Storage, Walnut, Black Metal, Glass", "81cmXGpwJ8L", "B072ZNMKGM"],
+  ["fashion", "Amazon Brand - The Fix Women's Becca Pointed Toe Sock Boot, Petal Blush Stretch Satin, 7.5 B US", "81o6brl4PKL", "B07889HKC6"],
+  ["technology", "AmazonBasics Earphones with Flat Cables and Universal Mic (Rose Gold)", "51qDcpuWN-L", "B01HTRD8PA"],
+  ["fashion", "AmazonBasics Laptop Backpack (AB 103), with Wireless Mouse", "51-ereg+jLL", "B01C7ID310"],
+  ["home", "Amazon Brand – Rivet Modern 3-D Star Shaped Metal Mirror Home Decor, 22.5 Inch Height, Gold Finish", "81CXwQ4ejoL", "B073WHB435"],
+  ["health", "Amazon Brand - Solimo Coconut Oil Conditioner, 33.8 fl. oz", "71pigSZfwCL", "B07SZ86VXN"],
+  ["home", "Stone and Beam Hughes Casual Wood Dining Room Kitchen Chairs, Beige, Set of 2", "91SjzbrG0JL", "B07B79SZV1"],
+  ["luxury", "Italian Sterling Silver Rhodium Plated Diamond Cut Oval and Round Beads Mezzaluna Chain Ankle Bracelet, 9″", "71oglrlVu7L", "B00AW64VKC"],
+  ["home", "AmazonBasics 100 Watt Equivalent, Soft White, Dimmable, 15,000 Hour Lifetime, A21 LED Light Bulb | 6-Pack", "81VwHWkMY5L", "B01MXLSK5W"],
+  ["health", "365 EVERYDAY VALUE Sport Mineral Sunscreen SPF 35 Fragrance Free, 6 OZ", "71oxdXF4DeL", "B07G2TC5B7"],
+  ["home", "AmazonBasics LED G9 Capsule Bulb, 1.9W (Equivalent to 25W), Warm White - Pack of 6", "51N49BUqGdL", "B07DCW3NT6"],
+  ["fashion", "Starter Men's Snap-Back Flat Brim Cap, Amazon Exclusive, White with Black, One Size", "81hEN6XCJdL", "B079JC76N5"],
+  ["home", "Amazon Brand – Ravenna Home Margaret Modern Living Room Chair, 28″W, Light Grey", "A1-0ULYBgoL", "B07QGSZ4LN"],
+  ["health", "Amazon Brand - Solimo Anticavity Fluoride Rinse, Alcohol Free, Mint, 18 Fluid Ounces (Pack of 4) and Solimo Sandwich Storage Bags, 300 Count", "51nSEEcpPmL", "B083V9HT8X"],
+  ["luxury", "Women's 14K Plated Sterling Silver Open Circle Cubic Zirconia 16 Inch With 2 Inch Extender Pendant Necklace, Rose Gold", "71brqKNB99L", "B07ZQG1WRB"],
+  ["home", "Amazon Brand – Stone and Beam Contemporary Metal Storage Mirror, 15.3″H, Black with Galvanized Finish", "81Y83bv7+HL", "B07B8W8FDD"],
+  ["technology", "AmazonBasics Wireless Bluetooth Dual 3W Speaker with Built-in Microphone (Blue) and 3.5mm Male to Male Stereo Audio Cable (2 Feet) Set", "412i8+kYSsL", "B01FJC8FXC"],
+  ["health", "Amazon Brand - Solimo Multi Action Antiseptic Mouthwash, Alcohol Free, Fresh Mint, 1 Liter", "81tFV6Gr3BL", "B07PNRKC72"],
+  ["fashion", "find. Men's Chukka, Grey), 8 UK", "718N72OuvLL", "B07D45W48N"],
+  ["home", "Oxford Swatch, Stone and Beam", "B1PRHf2hYES", "B075WYGLF4"],
+  ["fashion", "Obsidian Sunglasses for Women Fashion Oversized Round Frame 12, Bordeaux Horn, 58 mm", "61n5j4vVxtL", "B0764B2WBQ"],
+  ["home", "AmazonCommercial 40 Watt Equivalent, 25000 Hours, Dimmable, 450 Lumens, Energy Star and CEC (California) Compliant, A19 LED Light Bulb - Pack of 50, Daylight", "81H7NBYHYhL", "B084CBGRDM"],
+  ["technology", "AmazonBasics Sketch and Drawing Art Pencil Kit - 17-Piece Set", "910UmbxQvsL", "B078J6ZRRG"],
+  ["home", "AmazonBasics Organic Sateen Cotton Sheet Set, White", "71ssJgtrx3L", "B07H45JS36"],
+  ["health", "Amazon Brand - Solimo Foaming Cleanser for Oily Skin, 12oz (Pack of 2)", "71N0R0VqeEL", "B083VMK34N"],
+  ["home", "Amazon Brand – Rivet 3x3 Tile Mirror Decor, 36 Inch Height, Gold Finish", "91HwWIRX6aL", "B071KX42WG"],
+  ["health", "Amazon Brand - Solimo Intense Moisture Hand Cream with Vitamins B, C and E, 3 Ounce", "71UvY+2NMuL", "B079P86M82"],
+  ["technology", "AmazonBasics DVI-I to VGA Cable - 6-Foot and HL-007347 HDMI Input to DVI Output Adapter Cable - 6 Feet", "51L7m4l-8IL", "B07QXBVWGC"],
+  ["home", "Stone and Beam 20-Piece Flatware Set, Service for 4 - Hammered", "71TIP8ginnL", "B07BDS3SJG"],
+  ["luxury", "Rhodium Plated Sterling Silver Oval Created Opal Halo Pendant Necklace, 18″", "71Jtr7IGoQL", "B082PFWPLM"],
+  ["home", "Amazon Brand – Stone and Beam Chase Casual Wood Dresser, 62″ W, Natural", "91PgOqlamWL", "B07B4SCM7N"],
+  ["technology", "AmazonBasics 6-Sheet Cross-Cut Paper Shredder and Shredder Sharpening and Lubricant Sheets (Pack of 12) Bundle", "41uJCkUbKUL", "B01N2U075J"],
+  ["home", "Pinzon Renwick Lift-Top Table/Desk, Kona", "31bX+IZG+gL", "B001BQ3PB8"],
+  ["technology", "AmazonBasics 12-Sheet Cross-Cut Paper and Credit Card Home Office Shredder and 92 Bright Multipurpose Copy Paper - 8.5 x 11 Inches, 10 Ream Case (5,000 Sheets)", "51fElGF-gzL", "B07YKVN9HR"],
+  ["home", "Amazon Brand - Solimo Lemonade Drink Mix, 6 packets,3.2 Ounce", "61LmSgp9k5L", "B07FFHHG1Q"],
+  ["health", "Amazon Brand - Solimo Mint Mouthwash, Fresh Mint, 1 Liter", "71GRfWNVUoL", "B07PQHJL1N"],
+  ["home", "Amazon Brand – Stone and Beam Ceramic Bedside Table Lamp With Light Bulb And White Shade, 20″H, Slate Blue", "81PLth8cEkL", "B07GNNPB38"],
+  ["luxury", "Rhodium Plated Sterling Silver Crystal ″Love″ Pendant Necklace, 16″ +2″", "716bYwrSEnL", "B082MD7KLJ"],
+  ["home", "AmazonBasics Stainless Steel Coffee Spoon with Scalloped Edge, Pack of 12", "71oiKKLdY7L", "B07GKDYMJ3"],
+  ["fashion", "Amazon Brand - 206 Collective Women's Naomi Heeled Sandal, Tan, 5.5 B US", "51VRHPjjqqL", "B07MFWLB9Y"],
+  ["home", "Amazon Brand – Stone and Beam Chase Casual Wood Bedroom Dresser, 38″ W, Natural", "918ClUWDtqL", "B07B4ZFC5H"],
+  ["luxury", "Women's Open Circle Cubic Zirconia Drop Earrings, Sterling Silver, One Size", "71G2YqrLuqL", "B07ZQFGC9G"],
+  ["home", "Amazon Brand – Stone and Beam Vintage Bathroom Vanity Fixture With 4 Light Bulbs And Glass Shade - 32.25 x 7 x 11.5 Inches, Matte Black", "71ANHjmqlFL", "B07B4SC6PQ"],
+  ["health", "Solimo Coconut Oil Conditioner, 13oz (Single) and Coconut Oil Shampoo, 13oz (Single)", "51gNg80vS-L", "B083V9Y3X4"],
+  ["home", "Amazon Brand – Stone and Beam Andover Modern Left Chaise Sofa Sectional, 126″W, Grey", "91tAMnlRPmL", "B07BWJCPPP"],
+  ["luxury", "Platinum Plated Sterling Silver Swarovski Zirconia Round-Cut Halo Pendant Necklace and Stud Earrings Jewelry Set", "61qjvDDsz5L", "B06XX45VZ2"],
+  ["home", "AmazonBasics 22-Gallon Resin Deck Storage Box, Gray", "71IsOhzLqoL", "B07FD2BNRB"],
+  ["health", "Amazon Brand - Solimo Foaming Antibacterial Soap Refill, Pear Scent, Triclosan-Free, 32 Fluid Ounces (ONLY Fits Foaming Dispensers), Pack of 2", "71Gn0UQpzSL", "B07TWM8P6L"],
+  ["home", "AmazonBasics Portable Air Conditioner with Remote - Cools 450 Square Feet, 12,000 BTU, AC Unit", "71XzdYDYXrL", "B07N6RT9SM"],
+  ["health", "Amazon Basic Care Sleep Aid Tablets, Doxylamine Succinate Tablets, 25 mg, Nighttime Sleep Aid to Help You Fall Asleep, 96 Count", "61IR8K0uRAL", "B079HXLZGY"],
+  ["home", "Amazon Brand – Stone and Beam Blaine Modern Upholstered Living Room Accent Chair, 32.3″W, Light Grey", "91SG9DfJEKL", "B07HZ6RKSV"],
+  ["health", "WHOLE FOODS MARKET Nourishing Mask Gift Set, 1 EA", "81dZcqjjp6L", "B07HS8L5QL"],
+  ["home", "AmazonBasics Knob Finial with 1″ Double Curtain Rod - 36-72″, Black", "41VawQfPypL", "B07MCYHSV5"],
+  ["technology", "AmazonBasics Mini DisplayPort to HDMI/DVI/VGA Adapter - Black, 5-Pack", "71hoeZHrwrL", "B07QD4WMMM"],
+  ["home", "2L Lifestyle Harbor Modern Wedge Side End Table,Brown", "91VWQVMlWrL", "B07DMHP1ZY"],
+  ["health", "Amazon Brand - Solimo Coenzyme Q-10 200 mg, 150 Softgels, Five Month Supply and Solimo Vitamin D3 50 mcg (2000 IU), 365 Softgels, Value Size - One Year Supply", "51PKpXyoZpL", "B083V9KP7F"],
+  ["luxury", "14K Rose Gold Plated Sterling Silver Cubic Zirconia Pendant Necklace, 18″", "71wz38Yzw3L", "B082MCKMCB"],
+  ["home", "Amazon Brand – Ravenna Home Randall Rolled Arm Sofa, 83″W, Pewter", "91lJO4Xp4zL", "B07DBF3L51"],
+  ["fashion", "Amazon Brand - find. Men’s Woven Crossover Sandals", "61mCwV+Zg4L", "B077XG1KVB"],
+  ["home", "AmazonBasics Portable Air Conditioner with Heat Pump - Cools 550 Square Feet, 13,000 BTU ASHARE / 10,000 BTU SACC", "51+VjRd9ggL", "B07YPV7SN6"],
+  ["fashion", "Obsidian Sunglasses for Women or Men Aviator Frame 01, Gold, 58 mm", "61iRgFix1dL", "B07649QCS7"],
+  ["home", "AmazonBasics Contemporary Madison Door Lever with Lock, Entry, Satin Nickel", "71EphFK8LAL", "B07J5HRDC3"],
+  ["phones", "Otterbox Defender Series Case for iPhone 6 and AmazonBasics Lightning Cable (6-Feet) Pack", "51wMqRf2dZL", "B0152TCZFQ"],
+  ["home", "Pinzon Rumba Bordeaux Glass, Set of 6", "81rtchbtdwS", "B000I5NEDW"],
+  ["health", "365 EVERYDAY VALUE Lavender Honey Baby Lotion, 16 FZ", "71wVIpKms7L", "B07FWNBD25"],
+  ["home", "AmazonBasics Compostable Plate Collection", "61MVbSxa0yL", "B07K4TP52W"],
+  ["health", "WHOLE FOODS MARKET Organic Citrus Geranium 100oz Laundry Detergent, 100 FZ", "71t2wnzJWcL", "B07YD5SDT1"],
+  ["home", "Amazon Brand – Stone and Beam Rustic Geometric Throw Pillow - 20 x 20 Inch, Earth Tones", "A1uNO0zI16L", "B07JM1XVHS"],
+  ["health", "Amazon Brand - Solimo Keratin Shampoo, 25 fl. oz", "71N+2XS+c9L", "B07T4KDW7Q"],
+  ["home", "Amazon Brand – Ravenna Home Sullivan Modern Filing Cabinet, 24.75″W, White", "71sGpWfhSzL", "B07QHKPD35"],
+  ["fashion", "Iris and Lilly BELD001M10, Multicolour (Rhododendren/Night Sky/White)", "61JswZqr57L", "B07V38W7RC"],
+  ["home", "Amazon Brand – Rivet Modern Wood and Iron Hanging Wall Mirror, 32.25 Inch Height, Brown and Black", "81AHpIwiTkL", "B073WGGXFT"],
+  ["phones", "AmazonBasics Leather Case for AT and T and Verizon iPhone 4 - Black", "81PPdzceKjL", "B003Z0D6US"],
+  ["home", "Wild Kratts, Organic Taste-erific Tropical Punch, 8 Pack", "71HFQ01AwvL", "B074Y93PWB"],
+  ["phones", "AmazonBasics Accessories iPhone 7 Bundle (Black)", "410DAuMemmL", "B01M3R9A9H"],
+  ["home", "AmazonBasics Super-Soft Cotton Bed Sheet Set - King, Grey Dots", "A1qjgrH-wuL", "B07PHFWFLR"],
+  ["technology", "AmazonBasics Jumbo Crayons - 16 Assorted Colors, 2-Pack", "91w7f1HQSAL", "B087RLXRMW"],
+  ["fashion", "Amazon Brand - The Fix Quinn Suede Fringe Wristlet Clutch, Havana Tan/Orange", "A1Uwe3x7EdL", "B06WD1T48N"],
+  ["home", "Amazon Brand – Rivet Mudcloth-Inspired Decorative Throw Pillow, 17″ x 17″, Pale Grey", "A1E9W2AJR8L", "B074VJYSKZ"],
+  ["luxury", "Amazon Collection Women's 14K Plated Sterling Silver Diamond-Cut 2.5X20 Click Top Hoop Earrings, Rose Gold, One Size", "71trB5VgB6L", "B07ZD4JYT4"],
+  ["home", "Amazon Brand - Solimo 12oz Paper Hot Cup with Lid, 150 Count", "71oFYh57DbL", "B07DGQ2NSQ"],
+  ["technology", "AmazonBasics Wireless Bluetooth Dual 3W Speaker with Built-in Microphone - Blue", "A1iQOy6llDL", "B00JZVPGD6"],
+  ["home", "AmazonBasics Tritan Stemless Wine Glasses - 14-Ounce, Set of 4", "71ycJQJFldL", "B08989KYPF"],
+  ["technology", "AmazonBasics Hardboard Office Clipboard - 6-Pack", "811gTzfYGwL", "B07FF3R4XQ"],
+  ["home", "Pinzon Polished Nickel Orb Floor Lamp with Black Shade", "71c-fQUd1pS", "B001CD1GGG"],
+  ["technology", "AmazonBasics USB Type-C to USB-A 2.0 Male Charger Cable, 3 Feet (0.9 Meters), White", "61wc-N2oPqL", "B01GGKYLW0"],
+  ["phones", "AmazonBasics Full-Coverage Tempered Glass Screen Protector for iPhone X/XS and iPhone 11 Pro 5.8 Inches (2pcs / Pack)", "71LL6eI2c6L", "B086HGLPPQ"],
+  ["home", "AmazonBasics Glass Oblong Oven Baking Dishes with BPA-Free Lids, Set of 2", "61OnkGVhMWL", "B08BS692GS"],
+  ["fashion", "Amazon Brand - The Fix Women's Gracie Block Heel Strappy Sandal Heeled, Black Suede, 6.5 B US", "71jve7IDT1L", "B076RWQVDW"],
+  ["technology", "AmazonBasics Mini Bluetooth Speaker (Purple) and 3.5mm Male to Male Stereo Audio Cable (2 Feet) Set", "41J2ymGSUCL", "B01FJD4SB4"],
+  ["home", "AmazonBasics 1200-Watt Multi-Speed Countertop Blender, 50-Ounce", "71nPwsBixRL", "B07VQP8PN3"],
+  ["technology", "AmazonBasics Mini DisplayPort (Thunderbolt) to HDMI Adapter and AmazonBasics High-Speed HDMI Cable - 6 Feet Set", "41eMVW0gQVL", "B01C6P113G"],
+  ["health", "Amazon Brand - Solimo Antiseptic Mouthwash, Original Flavor, 8.5 Fl Oz (Pack of 4)", "81lENWyaY-L", "B07J564H3W"],
+  ["technology", "AmazonBasics Portable Wireless, 2.1 Bluetooth Speaker, Black and 3.5mm Male-to-Male Stereo Audio Aux Cable, 2 Feet (0.6 Meters)", "51g7MG7YfSL", "B07R1QGXSN"],
+  ["fashion", "Amazon Essentials Women's Nola Heeled Sandal, Leopard, 9.5 B US", "61BC83YgqgL", "B07NQGHD9K"],
+  ["health", "Amazon Brand - Solimo Argan Oil Conditioner, 13 fl. Oz", "71n2rS7S0OL", "B081SGQ1CM"],
+  ["phones", "Otterbox Defender Series Case for iPhone 6/6s and AmazonBasics Lightning Cable (6-Feet) Pack", "41FS517ZllL", "B015Q8XSIG"],
+  ["health", "Amazon Brand - Solimo Daily Facial Cleanser, Normal to Oily Skin, 8 Fluid Ounce", "71c5l17m5NL", "B07PHTY5K9"],
+  ["home", "Amazon Brand – Stone and Beam Polypropylene Rug, 5'3″ x 7'3″, Navy", "A1uBUhxdUGL", "B07HSMPSSK"],
+  ["health", "Amazon Brand - Solimo Leave-In-Conditioner, 4oz (Pack of 3)", "81cyHllDn6L", "B083VMK347"],
+  ["phones", "AmazonBasics MFi-Certified Lightning to USB A Cable for Apple iPhone and iPad - 4 Inches (10 Centimeters) - White", "719J+SowFDL", "B07DC8673V"],
+  ["health", "365 EVERYDAY VALUE Honeycrisp Apple Foaming Hand Soap, 12.5 FZ", "717NIfxZ0CL", "B07V3P33L2"],
+  ["technology", "AmazonBasics HDMI to DVI Adapter Cable, Black, 6 Feet, 1-Pack", "711lDrVDlpL", "B014I8UQJY"],
+  ["home", "AmazonBasics Compostable PLA Laminated Hot Paper Cups, 1,000-Count", "416CFhHPU6L", "B078S84K9Z"],
+  ["technology", "AmazonBasics Uni-Directional DisplayPort to HDMI Display Cable - 6 Feet", "61NBWAdhjsL", "B015OW3M1W"],
+  ["home", "Amazon Brand – Rivet Modern Handtufted Cotton and Wool Area Rug, 5' x 8', Distressed Blue and Ivory", "A1gJrlQaaQL", "B07QB8JXQX"],
+  ["technology", "AmazonBasics Letter Size Laminating Pouch 9 x 11.5in, 100-pack", "61C9vkSU8VL", "B00BWU3HNY"],
+  ["luxury", "Platinum Plated Sterling Silver Stud Earrings set with Princess Brilliant Cut Swarovski Zirconia (3 cttw)", "71S54TEgKWL", "B00FXW6NWY"],
+  ["technology", "AmazonBasics 12-Sheet Cross-Cut Paper Shredder and Shredder Sharpening and Lubricant Sheets (Pack of 24) Bundle", "41Rv-s0a+YL", "B01N6GWY8K"],
+  ["home", "Amazon Brand – Rivet Uptown Mid-Century Velvet Tufted Customizable Daybed Sofa, 78″W, Navy and amp; Black", "81-Qm-ZtDcL", "B075X3SHW4"],
+  ["technology", "AmazonBasics Wireless Keyboard - Quiet and Compact - US Layout (QWERTY)", "918Qsyd8tWL", "B0787G1YFG"],
+  ["home", "AmazonBasics Cylinder Bagless Vacuum Cleaner, 2.5 L, 700 W", "81uVNH5zkGL", "B072FBY7L4"],
+  ["health", "Amazon Brand - Mama Bear Best Fit Diapers Size 4, 36 Count, White Print [Packaging May Vary]", "719dcuOZXRL", "B0745RGKGP"],
+  ["fashion", "find. Men's Moccasin Classic Boots, Blue, US 12", "71hG0qPqBgL", "B07MHHS5LK"],
+  ["home", "AmazonBasics Marble Ball Finial with 1″ Curtain Rod - 36-72″, Black", "311QcEqm8uL", "B07MGK6JRP"],
+  ["fashion", "Amazon Brand - find. Women's Shell Chelsea Boot Trainers Beige (Beige) US 5", "81HlAIoB20L", "B06X9WKKXY"],
+  ["technology", "AmazonBasics PlayStation 4 Controller Thumb Grips | 2 Pieces, Blue", "71UzrpHFkmL", "B07CWGN36P"],
+  ["fashion", "AmazonBasics Classic School Backpack - Black", "91cjHJE3JDL", "B013TGEJEE"],
+  ["health", "Amazon Brand - Revly Vitamin C, 250 mg per Serving (2 Gummies), 70 Gummies, Supports Healthy Immune System, Vegan, Non-GMO", "517alwTf-9L", "B07D7QXBYS"],
+  ["technology", "AmazonBasics Vertical Ergonomic 2.4G Wireless Optical Mouse", "61KmRyh63YL", "B07NR78GS6"],
+  ["luxury", "Sterling Silver Cushion-Cut Checkerboard Created White Sapphire Stud Earrings (8mm)", "71-f6lVah4L", "B00UYGOJ3Y"],
+  ["health", "Amazon Brand - Solimo Dry Mouth Oral Rinse, Alcohol Free, 16 Fluid Ounce", "71k3OEjrDTL", "B079PCMQXF"],
+  ["fashion", "Goodthreads Men's Marled Beanie, Denim, one Size", "91cJXs9PdXL", "B07D2NPSR9"],
+  ["luxury", "Sterling Silver ″I love you to the moon and Back″ Pendant Necklace, 18-Inch", "71Vp8t9KYOL", "B00HQALSEE"],
+  ["health", "Amazon Brand - Solimo Whitening Anticavity Mouthwash, 16 Fluid Ounces", "715a-r95jfL", "B07R49PG8T"],
+  ["fashion", "Amazon Brand - The Fix Kellsy Convertible Guitar Strap Crossbody Bag, Leopard Print", "91CE6aWoh4L", "B0767VWFKY"],
+  ["technology", "AmazonBasics 8-Sheet Strip-Cut Paper, CD and Credit Card Home Office Shredder and Hanging Organizer File Folders - Letter Size, Assorted Colors, 25-Pack", "51HefaGwC-L", "B07YKW4237"],
+  ["home", "AmazonBasics 22W LED Outdoor Security Light with 2 Adjustable Metal Heads, 1500 Lumen, ETL Certified", "51mqP9IHCOL", "B0853P7JVP"],
+  ["fashion", "Amazon Brand - 206 Collective Women's Sakon Leather Flat Sandal, White, 7 B US", "51oYQTDL-iL", "B07MLJNQWF"],
+  ["home", "Amazon Brand – Ravenna Home Table Lamp with a Drum Shade, Bulb Included, 19.75″H, Pastel Blue", "417LUoq59eL", "B07ML7J59B"],
+  ["technology", "AmazonBasics USB Powered Computer Speakers (A100)", "61MpidnYxvL", "B00GHY5F3K"],
+  ["home", "Pinzon 400-Thread-Count 100% Cotton Sateen Hotel Satin Stitch Full/Queen Duvet, Sage", "81v2765EgxS", "B000RH1IH0"],
+  ["technology", "AmazonBasics Crayons - 8 Assorted Colors, 12-Pack", "81AmeaXuCrL", "B087RNDG39"],
+  ["home", "Amazon Basics Rectangular Wall Mirror - 20″ x 28″, Peaked Trim, White", "61TS4ISi1vL", "B07RVZJ1SB"],
+  ["technology", "AmazonBasics Keyboard and 3-Button USB Mouse Combo", "51TS2RAt9FL", "B01AONYUWG"],
+  ["home", "AmazonBasics Stainless Steel Coffee Spoon with Square Edge, Pack of 12", "71HESSAt8AL", "B07GKCR2WJ"],
+  ["health", "Solimo Leave-In-Conditioner, 4oz (Pack of 1)", "71dy29zMDdL", "B083VMK59L"],
+].map(([category, name, imageId, sku], index) => ({
+  id: -(index + 10001),
+  name,
+  category,
+  price: 0,
+  sku,
+  media_urls: ['https://m.media-amazon.com/images/I/' + encodeURIComponent(imageId) + '._AC_US750_.jpg'],
+  demo: true
+}));
 
 /* ════════════════════════════════════════════════
    SUPABASE INIT — loads safely, falls back to demo
@@ -2261,7 +2666,6 @@ function buildCategoryBar(products) {
 
   const allItem = `<button class="menu-cat-item ${activeCategory === 'all' ? 'active' : ''}" onclick="filterCategory('all');closeMenu()">
     All Products
-    <span class="menu-cat-count">${products.filter(p=>!p.sold).length}</span>
   </button>`;
 
   // Standard categories that have products
@@ -2270,7 +2674,6 @@ function buildCategoryBar(products) {
     .filter(c => counts[c.id] > 0)
     .map(c => `<button class="menu-cat-item ${activeCategory === c.id ? 'active' : ''}" onclick="filterCategory('${c.id}');closeMenu()">
       ${c.label}
-      <span class="menu-cat-count">${counts[c.id]}</span>
     </button>`).join('');
 
   // Custom categories — anything not in the standard list
@@ -2280,7 +2683,6 @@ function buildCategoryBar(products) {
       const label = id.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
       return `<button class="menu-cat-item ${activeCategory === id ? 'active' : ''}" onclick="filterCategory('${id}');closeMenu()">
         ${label}
-        <span class="menu-cat-count">${counts[id]}</span>
       </button>`;
     }).join('');
 
@@ -2347,8 +2749,6 @@ function renderPagination(current, total, totalItems) {
 
   wrap.style.display = 'flex';
   const limit = getPageLimit();
-  const startItem = current * limit + 1;
-  const endItem = Math.min((current + 1) * limit, totalItems);
 
   let btns = '';
   btns += `<button class="page-btn" onclick="showHomeView(${current - 1})" ${current === 0 ? 'disabled' : ''}>← Prev</button>`;
@@ -2362,7 +2762,6 @@ function renderPagination(current, total, totalItems) {
   }
 
   btns += `<button class="page-btn" onclick="showHomeView(${current + 1})" ${current >= total - 1 ? 'disabled' : ''}>Next →</button>`;
-  btns += `<div style="width:100%;text-align:center;font-size:12px;color:#aaa;margin-top:6px">Showing ${startItem}–${endItem} of ${totalItems} products</div>`;
 
   wrap.innerHTML = btns;
 }
@@ -2433,11 +2832,11 @@ function renderGrid(products) {
       <div class="card-body">
         <div class="card-cat-label">${cat.label}${p.condition ? ` · ${p.condition}` : ""}${p.color ? ` · <span style="display:inline-flex;align-items:center;gap:3px">${p.color}</span>` : ""}</div>
         <div class="card-name">${p.name}</div>
-        <div class="card-prices">
+        <div class="card-prices" ${p.demo ? 'style="display:none"' : ''}>
           <div class="card-price">$${Number(p.price).toFixed(2)}</div>
           ${p.retail_price ? `<div class="card-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         </div>
-        ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Sample</button>` : `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Deal</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
+        ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Product</button>` : `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Deal</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
       </div>
     </div>`;
   }).join('');
@@ -2461,14 +2860,14 @@ async function loadProducts() {
     console.log('RHD: Fetch done, status:', res.status);
     if (res.ok) {
       const data = await res.json();
-      allProducts = Array.isArray(data) ? data : DEMO_PRODUCTS;
+      allProducts = Array.isArray(data) ? data : CATALOG_PRODUCTS;
       console.log('RHD: Products loaded:', allProducts.length);
     } else {
-      allProducts = DEMO_PRODUCTS;
+      allProducts = CATALOG_PRODUCTS;
       console.error('RHD: Supabase error:', res.status);
     }
   } catch(e) {
-    allProducts = DEMO_PRODUCTS;
+    allProducts = CATALOG_PRODUCTS;
     console.error('RHD: Fetch error:', e);
   }
 
@@ -2576,7 +2975,7 @@ function openModal(id) {
     <div class="modal-body">
       <div class="modal-cat-tag">${cat.label}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
       <div class="modal-name">${p.name}</div>
-      <div class="modal-prices">
+      <div class="modal-prices" ${p.demo ? 'style="display:none"' : ''}>
         <div class="modal-price">$${Number(p.price).toFixed(2)}</div>
         ${p.retail_price ? `<div class="modal-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         ${discount ? `<div class="modal-save">Save ${discount}% ($${savings})</div>` : ''}
@@ -2587,7 +2986,8 @@ function openModal(id) {
           <div class="modal-desc" style="white-space:pre-line">${p.description}</div>
         </div>` : ''}
       <div class="modal-divider"></div>
-      ${p.demo ? `<p>Sample listing · unavailable for purchase</p>` : `<div class="order-title">Place Your Order</div>
+      ${p.demo ? `<a class="btn-whatsapp" href="https://wa.me/14014402434?text=${encodeURIComponent('Hi! Can you confirm price and availability for ' + p.name + ' (' + p.sku + ')?')}" target="_blank" rel="noopener noreferrer">Ask about availability</a>
+        <p style="font-size:12px;color:#555;margin-top:12px">Product name and photo from <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html" target="_blank" rel="noopener noreferrer">Amazon Berkeley Objects</a> © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Titles cleaned for display. Dataset compiled by Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins, and Jitendra Malik.</p>` : `<div class="order-title">Place Your Order</div>
       <div class="order-form" id="orderForm">
         <div class="form-row">
           <div class="form-field"><label>Full Name</label><input type="text" id="oName" placeholder="Your name" /></div>
@@ -4105,7 +4505,7 @@ function applyFilters() {
 
   // Update count
   const countEl = document.getElementById('filterResultCount');
-  if (countEl) countEl.textContent = pool.length + ' item' + (pool.length !== 1 ? 's' : '');
+  if (countEl) countEl.textContent = '';
 
   document.getElementById('sectionTitle').textContent = searchQuery ? 'Results for "' + document.getElementById('searchInput').value + '"' : (activeCategory === 'all' ? 'Latest Deals' : '');
   document.getElementById('sectionCount').textContent = pool.length + ' item' + (pool.length !== 1 ? 's' : '');
@@ -4197,7 +4597,7 @@ function renderRecommendations(product) {
             <div style="padding:8px">
               <div style="font-size:11px;color:#888;margin-bottom:2px;text-transform:uppercase;letter-spacing:.5px">${(p.category||'').replace(/_/g,' ')}</div>
               <div style="font-size:12px;font-weight:700;color:#111;line-height:1.3;margin-bottom:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${p.name}</div>
-              <div style="font-size:13px;font-weight:900;color:#cc0000">$${Number(p.price).toFixed(2)}</div>
+              <div style="font-size:13px;font-weight:900;color:#cc0000;${p.demo ? 'display:none' : ''}">$${Number(p.price).toFixed(2)}</div>
             </div>
           </div>`;
         }).join('')}
@@ -4284,7 +4684,7 @@ function renderRecentlyViewed() {
           : `<div style="height:80px;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>`}
         <div class="rv-card-info">
           <div class="rv-card-name">${p.name}</div>
-          <div class="rv-card-price">$${Number(p.price).toFixed(2)}</div>
+          <div class="rv-card-price" ${p.demo ? 'style="display:none"' : ''}>$${Number(p.price).toFixed(2)}</div>
         </div>
       </div>
     `).join('');
