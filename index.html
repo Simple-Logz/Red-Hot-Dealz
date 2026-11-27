@@ -2075,28 +2075,110 @@ const CATEGORIES = [
 /* ════════════════════════════════════════════════
    DEMO PRODUCTS (shown when Supabase not configured)
 ═══════════════════════════════════════════════════ */
-const DEMO_PRODUCTS = [
-  { id: 1,  name: 'Sony WH-1000XM5 Headphones',      category: 'technology', price: 179.99, retail_price: 349.99, description: 'Industry-leading noise cancellation. Brand new, all accessories included.', media_urls: [] },
-  { id: 2,  name: 'iPhone 15 Pro — 256GB',            category: 'phones',     price: 699,    retail_price: 999,    description: 'Factory unlocked, mint condition. Original box and charger included.', media_urls: [] },
-  { id: 3,  name: 'Dyson V15 Detect Cordless',        category: 'home',       price: 249,    retail_price: 499,    description: 'Powerful cordless vacuum. All attachments included, box opened only.', media_urls: [] },
-  { id: 4,  name: 'Ray-Ban Wayfarer Sunglasses',      category: 'luxury',     price: 89,     retail_price: 169,    description: 'Classic black. UV400 protection. Authentic, brand new with case.', media_urls: [] },
-  { id: 5,  name: 'Fitbit Charge 6',                  category: 'health',     price: 99,     retail_price: 159,    description: 'Heart rate, sleep tracking, built-in GPS. Brand new sealed.', media_urls: [] },
-  { id: 6,  name: 'Nike Air Max 2024 — Sz 10',        category: 'fashion',    price: 89,     retail_price: 160,    description: 'Deadstock, unworn. Black/white colourway. US Men 10.', media_urls: [] },
-  { id: 7,  name: 'Samsung 65" QLED 4K TV',           category: 'technology', price: 699,    retail_price: 1299,   description: 'Brand new sealed box. Smart TV, stunning 4K picture quality.', media_urls: [] },
-  { id: 8,  name: 'MacBook Air M2 — 8GB',             category: 'technology', price: 849,    retail_price: 1199,   description: 'Brand new sealed. Midnight colour. Lightweight and incredibly fast.', media_urls: [] },
-  { id: 9,  name: 'iPad Pro 12.9" M2',                category: 'technology', price: 799,    retail_price: 1099,   description: 'Brand new sealed. Wi-Fi, 128GB. Liquid Retina XDR display.', media_urls: [] },
-  { id: 10, name: 'Samsung Galaxy S24 Ultra',         category: 'phones',     price: 849,    retail_price: 1299,   description: 'Brand new unlocked. 256GB, Titanium Black. S Pen included.', media_urls: [] },
-  { id: 11, name: 'Chanel No.5 Eau de Parfum 100ml',  category: 'luxury',     price: 89,     retail_price: 169,    description: 'Authentic, brand new sealed. The iconic fragrance.', media_urls: [] },
-  { id: 12, name: "Levi's 501 Original Jeans",       category: 'fashion',    price: 39,     retail_price: 79,     description: 'Brand new with tags. Classic straight fit. Size 32x32.', media_urls: [] },
-  { id: 13, name: 'KitchenAid Stand Mixer',           category: 'home',       price: 249,    retail_price: 449,    description: 'Brand new sealed. Empire Red. 5Qt bowl, 10 speeds.', media_urls: [] },
-  { id: 14, name: 'Garmin Forerunner 265',            category: 'health',     price: 199,    retail_price: 349,    description: 'Brand new sealed. AMOLED display, advanced running metrics.', media_urls: [] },
-  { id: 15, name: 'Google Pixel 8 Pro',               category: 'phones',     price: 599,    retail_price: 999,    description: 'Brand new unlocked. 128GB, Obsidian. Best camera on Android.', media_urls: [] },
-  { id: 16, name: 'Bose QuietComfort 45',             category: 'technology', price: 149,    retail_price: 329,    description: 'Brand new sealed. World-class noise cancellation. 24hr battery.', media_urls: [] },
-  { id: 17, name: 'Rolex Submariner (Homage)',        category: 'luxury',     price: 129,    retail_price: 299,    description: 'Brand new. Premium Swiss-movement homage watch. Stunning finish.', media_urls: [] },
-  { id: 18, name: 'Adidas Ultraboost 23 — Sz 9',     category: 'fashion',    price: 79,     retail_price: 189,    description: 'Brand new, unworn. Core Black. US Men 9.', media_urls: [] },
-  { id: 19, name: 'Nespresso Vertuo Next',            category: 'home',       price: 79,     retail_price: 179,    description: 'Brand new sealed. Makes espresso and large cups. Includes pods.', media_urls: [] },
-  { id: 20, name: 'Theragun Prime Massager',          category: 'health',     price: 149,    retail_price: 299,    description: 'Brand new sealed. Deep muscle treatment. QuietForce technology.', media_urls: [] },
+const DEMO_PRODUCT_TYPES = [
+  ["home", "Sofa", 399],
+  ["home", "Writing Desk", 119],
+  ["home", "Wall Mirror", 39],
+  ["home", "Area Rug", 59],
+  ["home", "Sheet Set", 29],
+  ["home", "Pillowcase Set", 12],
+  ["home", "Comforter", 49],
+  ["home", "Electric Kettle", 25],
+  ["home", "Cordless Vacuum", 89],
+  ["home", "Window Air Conditioner", 219],
+  ["home", "Dinner Plate Set", 25],
+  ["home", "Ceramic Mug Set", 19],
+  ["home", "Flatware Set", 22],
+  ["home", "Interior Door Handle", 19],
+  ["home", "LED Light Bulb Pack", 11],
+  ["home", "Sparkling Water Variety Pack", 12],
+  ["home", "Notebook Set", 9],
+  ["home", "Ballpoint Pen Set", 8],
+  ["home", "A4 Copy Paper", 9],
+  ["home", "Blank ID Card Pack", 12],
+  ["home", "Paperback Mystery Novel", 11],
+  ["home", "Classic Movie Collection", 17],
+  ["technology", "Laptop", 499],
+  ["technology", "Smart TV", 279],
+  ["technology", "Wireless Mouse", 18],
+  ["technology", "USB-C Charger", 22],
+  ["technology", "HDMI Cable", 9],
+  ["technology", "All-in-One Printer", 89],
+  ["technology", "Outdoor Security Camera", 39],
+  ["phones", "Unlocked Smartphone", 219],
+  ["phones", "Tempered Glass Screen Protector", 9],
+  ["phones", "Wireless Charging Pad", 19],
+  ["phones", "USB-C Charging Cable", 8],
+  ["fashion", "Running Shoes", 39],
+  ["fashion", "Cotton T-Shirt", 14],
+  ["fashion", "Boxer Brief Set", 18],
+  ["fashion", "Casual Belt", 16],
+  ["fashion", "Woven Tie", 14],
+  ["fashion", "Baseball Cap", 13],
+  ["fashion", "Reading Glasses", 13],
+  ["luxury", "Pendant Necklace", 25],
+  ["luxury", "Stud Earring Set", 19],
+  ["luxury", "Eau de Parfum", 35],
+  ["health", "Gentle Face Cleanser", 11],
+  ["health", "Hair Styling Cream", 10],
+  ["health", "Wide-Tooth Comb", 6],
+  ["health", "Dental Floss Pack", 6],
+  ["health", "Electric Hair Clipper", 28],
+  ["health", "Mint Toothpaste", 5],
+  ["health", "Post-Shave Gel", 11],
 ];
+const DEMO_VARIANTS = {
+  "home": [
+    "Classic",
+    "Everyday",
+    "Premium",
+    "Studio"
+  ],
+  "technology": [
+    "Essential",
+    "Plus",
+    "Pro",
+    "Compact"
+  ],
+  "phones": [
+    "Essential",
+    "Plus",
+    "Pro",
+    "Travel"
+  ],
+  "fashion": [
+    "Black",
+    "Navy",
+    "Gray",
+    "White"
+  ],
+  "luxury": [
+    "Classic",
+    "Signature",
+    "Studio",
+    "Limited"
+  ],
+  "health": [
+    "Everyday",
+    "Value",
+    "Travel",
+    "Family"
+  ]
+};
+const DEMO_PRODUCTS = DEMO_PRODUCT_TYPES.flatMap(([category, product, basePrice], productIndex) =>
+  DEMO_VARIANTS[category].map((variant, variantIndex) => {
+    const price = basePrice + variantIndex * Math.max(1, Math.round(basePrice * 0.08));
+    return {
+      id: -(productIndex * 4 + variantIndex + 1),
+      name: variant + ' ' + product,
+      category,
+      price,
+      description: variant + ' edition of ' + product + '. Sample listing for browsing.',
+      media_urls: [],
+      demo: true
+    };
+  })
+);
 
 
 /* ════════════════════════════════════════════════
@@ -2355,7 +2437,7 @@ function renderGrid(products) {
           <div class="card-price">$${Number(p.price).toFixed(2)}</div>
           ${p.retail_price ? `<div class="card-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         </div>
-        ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Deal</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
+        ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Sample</button>` : `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Deal</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
       </div>
     </div>`;
   }).join('');
@@ -2379,14 +2461,14 @@ async function loadProducts() {
     console.log('RHD: Fetch done, status:', res.status);
     if (res.ok) {
       const data = await res.json();
-      allProducts = Array.isArray(data) ? data : [];
+      allProducts = Array.isArray(data) ? data : DEMO_PRODUCTS;
       console.log('RHD: Products loaded:', allProducts.length);
     } else {
-      allProducts = [];
+      allProducts = DEMO_PRODUCTS;
       console.error('RHD: Supabase error:', res.status);
     }
   } catch(e) {
-    allProducts = [];
+    allProducts = DEMO_PRODUCTS;
     console.error('RHD: Fetch error:', e);
   }
 
@@ -2463,7 +2545,7 @@ function openModal(id) {
     const viewedKey = 'rhd_viewed_products';
     let viewed = [];
     try { viewed = JSON.parse(localStorage.getItem(viewedKey) || '[]'); } catch(e) {}
-    if (!viewed.includes(id)) {
+    if (!p.demo && !viewed.includes(id)) {
       viewed.push(id);
       localStorage.setItem(viewedKey, JSON.stringify(viewed));
       // Only NOW increment — first time this device views this product
@@ -2505,7 +2587,7 @@ function openModal(id) {
           <div class="modal-desc" style="white-space:pre-line">${p.description}</div>
         </div>` : ''}
       <div class="modal-divider"></div>
-      <div class="order-title">Place Your Order</div>
+      ${p.demo ? `<p>Sample listing · unavailable for purchase</p>` : `<div class="order-title">Place Your Order</div>
       <div class="order-form" id="orderForm">
         <div class="form-row">
           <div class="form-field"><label>Full Name</label><input type="text" id="oName" placeholder="Your name" /></div>
@@ -2559,13 +2641,14 @@ function openModal(id) {
           <button class="btn-submit-review" onclick="submitInlineReview(${p.id})">Post Review</button>
         </div>
       </div>
+      `}
     </div>`;
 
   document.getElementById('productModal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
 
   // Load reviews inline
-  loadInlineReviews(id);
+  if (!p.demo) loadInlineReviews(id);
   galleryIndex = 0;
   // Load recommendations
   const recoSection = document.getElementById('modalRecoSection');
@@ -3287,7 +3370,7 @@ let cart = []; // { id, name, price, qty, image }
 
 function addToCart(productId) {
   const p = allProducts.find(x => x.id === productId);
-  if (!p || p.sold) return;
+  if (!p || p.sold || p.demo) return;
   const existing = cart.find(x => x.id === productId);
   if (existing) {
     existing.qty += 1;
