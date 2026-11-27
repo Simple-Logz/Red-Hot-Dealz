@@ -6,10 +6,10 @@
 <head>
 <meta charset="UTF-8" />
 <script src="https://js.stripe.com/v3/"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0" />
-<title>RedHotDealz — Brand New Products Up to 50% Off | Overstock Deals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RedHotDealz | Phones, Tech, Fashion &amp; Home</title>
   <!-- ═══ SEO META TAGS ═══════════════════════════════════ -->
-  <meta name="description" content="RedHotDealz — Brand new overstock products at up to 50% off retail. Phones, TVs, laptops, appliances, fashion and more. Genuine products. USPS shipping. Shop now at redhotdealz.com">
+  <meta name="description" content="Browse phones, laptops, TVs, fashion and home essentials at RedHotDealz.">
   <meta name="keywords" content="discount store, overstock deals, brand new products cheap, cheap electronics, discount phones, discount laptops, liquidation deals, cheap TVs, discount appliances, RedHotDealz">
   <meta name="author" content="RedHotDealz">
   <meta name="robots" content="index, follow">
@@ -18,16 +18,16 @@
   <!-- ═══ OPEN GRAPH (Facebook, WhatsApp, LinkedIn) ════════ -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://redhotdealz.com">
-  <meta property="og:title" content="RedHotDealz — Brand New Products. Up to 50% Off.">
-  <meta property="og:description" content="Genuine brand new products from overstock warehouses. Phones, laptops, TVs, appliances, fashion and more — all at massive discounts. Shop now at RedHotDealz.com">
+  <meta property="og:title" content="RedHotDealz | Phones, Tech, Fashion &amp; Home">
+  <meta property="og:description" content="Browse phones, laptops, TVs, fashion and home essentials at RedHotDealz.">
   <!-- og:image removed - product sharing handled by /api/og -->
   <meta property="og:site_name" content="RedHotDealz">
   <meta property="og:locale" content="en_US">
 
   <!-- ═══ TWITTER CARD ═════════════════════════════════════ -->
 <meta name="twitter:url" content="https://redhotdealz.com">
-  <meta name="twitter:title" content="RedHotDealz — Brand New Products. Up to 50% Off.">
-  <meta name="twitter:description" content="Genuine brand new products from overstock warehouses at massive discounts. Shop phones, laptops, TVs, appliances and more.">
+  <meta name="twitter:title" content="RedHotDealz | Phones, Tech, Fashion &amp; Home">
+  <meta name="twitter:description" content="Browse phones, laptops, TVs, fashion and home essentials at RedHotDealz.">
   <!-- twitter:image removed -->
 
   <!-- ═══ STRUCTURED DATA (Google Rich Results) ════════════ -->
@@ -38,7 +38,7 @@
     "name": "RedHotDealz",
     "url": "https://redhotdealz.com",
     "logo": "https://redhotdealz.com",
-    "description": "Brand new overstock products at up to 50% off retail prices. Phones, laptops, TVs, appliances, fashion and more.",
+    "description": "Browse phones, laptops, TVs, fashion and home essentials.",
     "address": {
       "@type": "PostalAddress",
       "addressCountry": "US"
@@ -137,10 +137,6 @@
     font-family: 'Righteous', sans-serif;
     font-size: 36px; line-height: 1; gap: 0;
   }
-  .logo-red { color: #cc0000; }
-  .logo-dark { color: #111111; }
-  .logo-flame { font-size: 30px; line-height: 1; margin: 0 -10px; display: inline-flex; align-items: center; }
-  .logo-dotcom { color: #111111; font-size: 20px; margin-left: 2px; align-self: flex-end; margin-bottom: 4px; }
   .nav-right { display: flex; align-items: center; gap: 10px; }
   /* btn-admin kept for potential future use */
 
@@ -260,136 +256,6 @@
   }
   .menu-contact-item a { color: #cc0000; font-weight: 600; }
 
-  /* ─── SALE BANNER ─────────────────────────────────────── */
-  .sale-banner {
-    background: rgba(180,0,0,0.88);
-    padding: 20px 20px;
-    display: flex; align-items: center; justify-content: center;
-    gap: 14px; flex-wrap: wrap;
-    position: relative; overflow: hidden;
-  }
-  /* White zigzag top edge */
-  .sale-banner::before {
-    content: '';
-    position: absolute; top: 0; left: 0; right: 0;
-    height: 10px;
-    background: linear-gradient(135deg, #fff 25%, transparent 25%) -10px 0,
-                linear-gradient(225deg, #fff 25%, transparent 25%) -10px 0,
-                linear-gradient(315deg, #fff 25%, transparent 25%),
-                linear-gradient(45deg,  #fff 25%, transparent 25%);
-    background-size: 20px 20px;
-    background-color: #cc0000;
-  }
-  /* White zigzag bottom edge */
-  .sale-banner::after {
-    content: '';
-    position: absolute; bottom: 0; left: 0; right: 0;
-    height: 10px;
-    background: linear-gradient(135deg, transparent 25%, #fff 25%) -10px 0,
-                linear-gradient(225deg, transparent 25%, #fff 25%) -10px 0,
-                linear-gradient(315deg, transparent 25%, #fff 25%),
-                linear-gradient(45deg,  transparent 25%, #fff 25%);
-    background-size: 20px 20px;
-    background-color: #cc0000;
-  }
-
-  /* Left badge — big round circle */
-  .sale-badge-wrap { position: relative; z-index: 1; flex-shrink: 0; }
-  .sale-badge {
-    width: 105px; height: 105px; border-radius: 50%;
-    background: #fff;
-    border: 3px solid #ffcc00;
-    outline: 3px solid #cc0000;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
-  }
-  .sale-badge-top {
-    font-family: var(--font-head); font-size: 8px; font-weight: 800;
-    letter-spacing: 1px; color: #cc0000; text-transform: uppercase;
-  }
-  .sale-badge-pct {
-    font-family: var(--font-head); font-size: 38px; font-weight: 900;
-    line-height: 1; color: #cc0000; letter-spacing: -2px;
-  }
-  .sale-badge-bot {
-    font-family: var(--font-head); font-size: 9px; font-weight: 800;
-    letter-spacing: 2px; color: #cc0000; text-transform: uppercase;
-    margin-top: -2px;
-  }
-
-  /* Centre text block */
-  .sale-text-block {
-    position: relative; z-index: 1; text-align: center;
-  }
-  .sale-tagline {
-    font-family: var(--font-head);
-    font-size: clamp(20px, 6vw, 32px);
-    font-weight: 900; line-height: 1.05;
-    color: #ffcc00;
-    letter-spacing: -0.5px;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-  .sale-sub {
-    font-size: 12px; font-weight: 600;
-    color: rgba(255,255,255,0.8);
-    margin-bottom: 12px; letter-spacing: .2px;
-  }
-  .sale-cta {
-    display: inline-block;
-    padding: 9px 22px;
-    background: #ffcc00; color: #cc0000;
-    font-family: var(--font-head);
-    font-size: 12px; font-weight: 800;
-    border-radius: 50px;
-    transition: all .18s;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.2);
-    cursor: pointer; border: none;
-    text-transform: uppercase; letter-spacing: .5px;
-  }
-  .sale-cta:hover { background: #ffe033; transform: translateY(-1px); }
-
-  /* Right starburst — SVG spike badge */
-  .sale-starburst { position: relative; z-index: 1; flex-shrink: 0; }
-  .starburst-svg {
-    width: 110px; height: 110px;
-    animation: star-pulse 1.4s ease-in-out infinite;
-    transform-origin: center;
-  }
-  @keyframes star-pulse {
-    0%   { transform: scale(1);    filter: brightness(1)    drop-shadow(0 0 4px rgba(255,204,0,0.3)); }
-    50%  { transform: scale(1.12); filter: brightness(1.25) drop-shadow(0 0 18px rgba(255,204,0,0.9)); }
-    100% { transform: scale(1);    filter: brightness(1)    drop-shadow(0 0 4px rgba(255,204,0,0.3)); }
-  }
-  .starburst-text-top {
-    font-family: var(--font-head); font-size: 13px; font-weight: 900;
-    fill: white; text-anchor: middle; text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .starburst-text-mid {
-    font-family: var(--font-head); font-size: 18px; font-weight: 900;
-    fill: white; text-anchor: middle;
-    letter-spacing: -0.5px;
-  }
-  .starburst-text-bot {
-    font-family: var(--font-head); font-size: 11px; font-weight: 700;
-    fill: rgba(255,255,255,0.85); text-anchor: middle; letter-spacing: 1px;
-  }
-
-  .trust-row {
-    display: flex; align-items: center; justify-content: center;
-    gap: 24px; flex-wrap: wrap;
-    padding: 11px 24px;
-    background: var(--faint); border-bottom: 1px solid var(--border);
-  }
-  .trust-item {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; color: var(--ink); font-weight: 600;
-    white-space: nowrap;
-  }
-  .trust-item svg { flex-shrink: 0; display: block; }
-
   /* ─── HOT DEAL NAV ITEM ───────────────────────────── */
   .nav-link-hot { color: #c2410c !important; font-weight: 600 !important; }
   .nav-link-hot:hover { background: #fff7ed !important; }
@@ -469,17 +335,6 @@
     background: #1a0e00; border: 1px solid #3a2200;
     padding: 2px 8px; border-radius: 4px; margin-left: 4px;
   }
-  .btn-view-all {
-    font-size: 13px; font-weight: 600;
-    color: var(--flash);
-    padding: 7px 16px;
-    border-radius: 8px;
-    border: 1.5px solid var(--flash);
-    background: #fff0ef;
-    transition: all .15s;
-    white-space: nowrap;
-  }
-  .btn-view-all:hover { background: var(--flash); color: var(--white); }
   .btn-back {
     font-size: 13px; font-weight: 500;
     color: var(--mid);
@@ -547,15 +402,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
-  .seasonal-promo { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: clamp(18px, 3vw, 36px); border-radius: 16px; color: #fff9ee; background: linear-gradient(120deg, #23182c, #723835); }
-  .seasonal-promo.christmas { background: linear-gradient(120deg, #143831, #276453); }
-  .seasonal-promo.thanksgiving { background: linear-gradient(120deg, #672e20, #a24f24); }
-  .seasonal-promo h2 { font-size: clamp(23px, 3vw, 43px); line-height: 1.08; margin: 5px 0 9px; }
-  .seasonal-promo p:first-child { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-  .seasonal-promo button { margin-top: 13px; padding: 8px 12px; border-radius: 7px; background: #fff4de; color: #33221e; font-weight: 800; }
-  .seasonal-photos { display: flex; gap: 10px; }
-  .seasonal-photos img { width: clamp(55px, 10vw, 140px); aspect-ratio: 1; object-fit: contain; background: white; padding: 8px; border-radius: 12px; }
-  @media (max-width: 640px) { .seasonal-photos img:not(:first-child) { display: none; } }
   .empty-state {
     grid-column: 1/-1;
     text-align: center; padding: 80px 20px;
@@ -635,12 +481,6 @@
       grid-template-columns: repeat(8, minmax(0, 1fr));
       gap: 10px;
     }
-    .sale-banner {
-      padding: 22px 48px;
-      justify-content: flex-start;
-      gap: 40px;
-    }
-    .sale-tagline { font-size: 38px; }
   }
 
   @media (min-width: 1024px) {
@@ -1077,56 +917,6 @@
   .page-dots { color: #aaa; font-size: 14px; padding: 0 4px; }
 
 
-  /* ─── TICKER / MARQUEE ───────────────────────────────── */
-  .ticker-wrap {
-    background: #111111;
-    overflow: hidden;
-    padding: 10px 0;
-    position: relative;
-  }
-  .ticker-wrap::before,
-  .ticker-wrap::after {
-    content: '';
-    position: absolute;
-    top: 0; bottom: 0;
-    width: 60px;
-    z-index: 2;
-  }
-  .ticker-wrap::before { left: 0; background: linear-gradient(to right, #111, transparent); }
-  .ticker-wrap::after  { right: 0; background: linear-gradient(to left, #111, transparent); }
-  .ticker-track {
-    display: flex;
-    width: max-content;
-    animation: ticker-scroll 32s linear infinite;
-  }
-  .ticker-track:hover { animation-play-state: paused; }
-  @keyframes ticker-scroll {
-    from { transform: translateX(0); }
-    to   { transform: translateX(-50%); }
-  }
-  .ticker-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .6px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.85);
-    padding: 0 32px;
-  }
-  .ticker-dot {
-    width: 4px; height: 4px;
-    border-radius: 50%;
-    background: #cc0000;
-    flex-shrink: 0;
-  }
-  .ticker-highlight { color: #ffcc00; }
-
-
-
-
   /* ─── EMAIL POPUP ────────────────────────────────── */
   .email-popup-overlay {
     position:fixed; inset:0; z-index:600;
@@ -1267,6 +1057,7 @@
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
+<link rel="stylesheet" href="/storefront.css">
 </head>
 <body>
 
@@ -1275,20 +1066,23 @@
 ═══════════════════════════════════════════ -->
 <div id="storefront">
 
+  <a class="skip-link" href="#catalog" onclick="event.preventDefault(); focusCatalog()">Skip to products</a>
   <!-- STICKY HEADER WRAPPER -->
   <div class="sticky-header">
 
   <!-- NAV -->
   <nav>
-    <div class="nav-logo" onclick="clearSearch();" style="cursor:pointer">
-  <span class="logo-red">Red</span><span class="logo-dark">H</span><span class="logo-flame">🔥</span><span class="logo-dark">t</span><span class="logo-red">Dealz</span><span class="logo-dotcom">.com</span>
-</div>
+    <a class="nav-logo" href="./" onclick="event.preventDefault(); clearSearch()" aria-label="RedHotDealz home"><span>Red<span class="wordmark-accent">Hot</span>Dealz</span></a>
     <form class="store-search" role="search" onsubmit="event.preventDefault(); handleSearch(this.elements.query.value, 0)">
-      <input id="searchInput" name="query" type="search" aria-label="Search the catalog" placeholder="Search products, brands or SKU" onkeydown="if(event.key==='Escape') clearSearch()">
+      <input id="searchInput" name="query" type="search" aria-label="Search the catalog" placeholder="Search products, brands or SKU" autocomplete="off" onkeydown="if(event.key==='Escape') clearSearch()">
       <button id="searchClear" type="button" onclick="clearSearch()" aria-label="Clear search" hidden>×</button>
-      <button class="store-search-submit" type="submit">Search</button>
+      <button class="store-search-submit" type="submit">
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        Search
+      </button>
     </form>
     <div class="nav-right">
+      <button class="nav-help" onclick="showFAQ()">Help</button>
       <!-- Cart button -->
       <button class="cart-btn" onclick="openCart()" aria-label="Cart">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1356,93 +1150,44 @@
   </div>
 
 
-    <!-- SALE BANNER -->
-  <section class="sale-banner">
-
-    <!-- Centre text -->
-    <div class="sale-text-block">
-      <div class="sale-tagline">BRAND NEW ITEMS.<br>UP TO 50% OFF.</div>
-      <div class="sale-sub">We sell brand new products. Discounted prices.</div>
-      <button class="sale-cta" onclick="document.querySelector('.products-section').scrollIntoView({behavior:'smooth'})">
-        Shop Now
-      </button>
+  <div class="department-bar" aria-label="Shop by department">
+    <div class="department-links">
+      <button type="button" data-department="all" onclick="filterCategory('all')">All products</button>
+      <button type="button" data-department="phones" onclick="filterCategory('phones')">Phones</button>
+      <button type="button" data-department="technology" onclick="filterCategory('technology')">Laptops &amp; TVs</button>
+      <button type="button" data-department="fashion" onclick="filterCategory('fashion')">Shoes &amp; clothing</button>
+      <button type="button" data-department="home" onclick="filterCategory('home')">Home</button>
+      <button type="button" data-department="beauty" onclick="filterCategory('beauty')">Beauty</button>
+      <button type="button" data-department="hot" onclick="showHotDealsView(0)">Hot deals</button>
     </div>
-
-    <!-- Spiky starburst badge -->
-    <div class="sale-starburst">
-      <svg class="starburst-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <!-- White outline layer -->
-        <polygon points="50.00,1.00 55.94,12.47 65.45,3.45 67.25,16.14 79.39,10.55 76.87,23.13 90.45,21.61 83.86,32.75 97.55,35.55 87.53,44.06 99.00,50.00 87.53,55.94 97.55,65.45 83.86,67.25 90.45,80.39 76.87,76.87 79.39,90.45 67.25,83.86 65.45,97.55 55.94,87.53 50.00,99.00 44.06,87.53 34.55,97.55 32.75,83.86 20.61,90.45 23.13,76.87 9.55,79.39 16.14,67.25 2.45,65.45 12.47,55.94 1.00,50.00 12.47,44.06 2.45,34.55 16.14,32.75 9.55,20.61 23.13,23.13 20.61,9.55 32.75,16.14 34.55,2.45 44.06,12.47"
-              fill="#1a1a1a" stroke="#000" stroke-width="1" />
-        <!-- Yellow main spike shape -->
-        <polygon points="50.00,3.50 55.94,13.80 65.45,5.20 67.25,17.80 79.39,12.20 76.87,24.80 89.00,22.50 83.00,33.50 96.00,36.00 86.50,44.80 98.00,50.00 86.50,55.20 96.00,64.00 83.00,66.50 89.00,77.50 76.87,75.20 79.39,87.80 67.25,82.20 65.45,94.80 55.94,86.20 50.00,96.50 44.06,86.20 34.55,94.80 32.75,82.20 20.61,87.80 23.13,75.20 11.00,77.50 17.00,66.50 4.00,64.00 13.50,55.20 2.00,50.00 13.50,44.80 4.00,36.00 17.00,33.50 11.00,22.50 23.13,24.80 20.61,12.20 32.75,17.80 34.55,5.20 44.06,13.80"
-              fill="#ffcc00" stroke="#111" stroke-width="0.5" />
-        <text x="50" y="34" style="font-size:11px;fill:#cc0000;text-anchor:middle;font-family:Arial;font-weight:900;letter-spacing:1px">UP TO</text>
-        <text x="50" y="56" style="font-size:28px;fill:#cc0000;text-anchor:middle;font-family:Arial;font-weight:900">50%</text>
-        <text x="50" y="70" style="font-size:12px;fill:#cc0000;text-anchor:middle;font-family:Arial;font-weight:900;letter-spacing:2px">OFF</text>
-      </svg>
-    </div>
-
-  </section>
-
-  <!-- TRUST ROW -->
-  <div class="trust-row">
-    <span class="trust-item">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-      100% Authentic
-    </span>
-    <span class="trust-item">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1" fill="#111"/></svg>
-      Secure Checkout
-    </span>
-    <span class="trust-item">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-      Fast USPS Shipping
-    </span>
-    <span class="trust-item">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><circle cx="7" cy="7" r="1.5" fill="#111" stroke="none"/></svg>
-      Up to 50% Off
-    </span>
   </div>
-  </div><!-- /trust-row -->
   </div><!-- /sticky-header -->
 
-  <!-- TICKER -->
-  <div class="ticker-wrap">
-    <div class="ticker-track">
-      <span class="ticker-item"><span class="ticker-highlight">🔥</span> Up to 50% off retail prices <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">✓</span> Brand new products — never used <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">📦</span> Fast USPS shipping on every order <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">🛡</span> 100% authentic — guaranteed <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">✨</span> New deals added regularly <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">💳</span> Secure checkout via Stripe <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">🔥</span> Limited stock — grab it before it's gone <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">⭐</span> Real customer reviews on every product <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">🔥</span> Up to 50% off retail prices <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">✓</span> Brand new products — never used <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">📦</span> Fast USPS shipping on every order <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">🛡</span> 100% authentic — guaranteed <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">✨</span> New deals added regularly <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">💳</span> Secure checkout via Stripe <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">🔥</span> Limited stock — grab it before it's gone <span class="ticker-dot"></span></span>
-      <span class="ticker-item"><span class="ticker-highlight">⭐</span> Real customer reviews on every product <span class="ticker-dot"></span></span>
+  <main>
+  <section class="store-hero" id="storeHero" aria-labelledby="storeHeading">
+    <div class="hero-copy">
+      <h1 id="storeHeading">Good finds.<br>Better prices.</h1>
+      <p>Browse phones, laptops, home essentials and more in one place.</p>
+      <button class="hero-cta" onclick="focusCatalog()">Explore the catalog <span aria-hidden="true">↓</span></button>
     </div>
-  </div>
+    <div class="hero-product" aria-hidden="true">
+      <div class="hero-orbit"></div>
+      <img src="/hero-laptop.webp" alt="" width="430" height="430" fetchpriority="high">
+    </div>
+  </section>
 
   <!-- PRODUCTS -->
-  <section class="products-section">
+  <section class="products-section" id="catalog" aria-labelledby="sectionTitle">
     <div class="section-header">
       <div>
-        <div class="section-title" id="sectionTitle">Latest Deals</div>
-        <div class="section-count" id="sectionCount" style="display:none"></div>
+        <h2 class="section-title" id="sectionTitle" tabindex="-1">Shop all products</h2>
+        <p class="section-count" id="sectionCount" role="status"></p>
       </div>
       <div style="display:flex;gap:10px;align-items:center">
-        <button class="btn-back hidden" id="backToHome" onclick="clearSearch()">← Latest Deals</button>
-        <div id="viewAllWrap" class="hidden">
-          <button class="btn-view-all" onclick="filterCategory('all')">Browse all products</button>
-        </div>
+        <button class="btn-back hidden" id="backToHome" onclick="clearSearch()">← All products</button>
       </div>
     </div>
+    <p class="catalog-notice" id="catalogNotice" hidden>Live inventory is temporarily unavailable. The sample listings below show example products and prices.</p>
     <div class="product-grid" id="productGrid">
       <div style="text-align:center;padding:60px 20px;color:#aaa;font-size:14px">Loading…</div>
     </div>
@@ -1462,27 +1207,16 @@
     <div class="recently-viewed-grid" id="recentlyViewedGrid"></div>
   </div>
 
+  </main>
+
   <!-- FOOTER -->
-  <footer>
-    <div style="margin-bottom:16px">
-      <strong style="font-size:16px;color:#fff">RedHotDealz.com</strong>
+  <footer class="store-footer">
+    <div class="footer-inner">
+      <div><strong>RedHotDealz</strong><p>Browse electronics, home essentials and more.</p></div>
+      <div><h2>Customer service</h2><button onclick="showFAQ()">Shipping &amp; orders</button><a href="mailto:redhotdealz2025@gmail.com">Email support</a><a href="https://wa.me/14014402434">WhatsApp</a></div>
+      <div><h2>About the store</h2><button onclick="showAbout()">About us</button><button onclick="showPrivacy()">Privacy policy</button><button onclick="showTerms()">Terms of service</button><a href="https://instagram.com/redhotdealz">Instagram</a><a href="https://www.facebook.com/profile.php?id=61591063247009">Facebook</a></div>
     </div>
-    <div style="display:flex;gap:20px;justify-content:center;margin-bottom:16px;flex-wrap:wrap">
-      <a href="https://instagram.com/redhotdealz" style="color:#aaa;font-size:13px" target="_blank">Instagram</a>
-      <a href="https://www.facebook.com/profile.php?id=61591063247009" style="color:#aaa;font-size:13px" target="_blank">Facebook</a>
-      <a href="https://wa.me/14014402434" style="color:#aaa;font-size:13px" target="_blank">WhatsApp</a>
-      <a href="mailto:redhotdealz2025@gmail.com" style="color:#aaa;font-size:13px">Email</a>
-    </div>
-    <div style="display:flex;gap:20px;justify-content:center;margin-bottom:16px;flex-wrap:wrap">
-      <button onclick="showAbout()" style="background:none;border:none;color:#aaa;font-size:13px;cursor:pointer">About Us</button>
-      <button onclick="showFAQ()" style="background:none;border:none;color:#aaa;font-size:13px;cursor:pointer">FAQ</button>
-      <button onclick="showPrivacy()" style="background:none;border:none;color:#aaa;font-size:13px;cursor:pointer">Privacy Policy</button>
-      <button onclick="showTerms()" style="background:none;border:none;color:#aaa;font-size:13px;cursor:pointer">Terms of Service</button>
-    </div>
-    <div style="font-size:12px;color:#555">
-      Brand new products. Discounted prices.<br>
-      © 2026 RedHotDealz.com · All rights reserved.
-    </div>
+    <p class="footer-copyright">© 2026 RedHotDealz</p>
   </footer>
 </div>
 
@@ -1514,9 +1248,9 @@
 <!-- ══════════════════════════════════════════
      PRODUCT MODAL
 ═══════════════════════════════════════════ -->
-<div class="modal-overlay hidden" id="productModal">
+<div class="modal-overlay hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productTitle">
   <div class="modal" style="position:relative;">
-    <button class="modal-close" onclick="closeModal()">✕</button>
+    <button class="modal-close" onclick="closeModal()" aria-label="Close product details">✕</button>
     <div id="modalContent"></div>
   </div>
 </div>
@@ -3895,23 +3629,50 @@ function buildCategoryBar(products) {
 
 let isHomeView = true; // true = home (Hot Deals), false = browsing a category
 
-function filterCategory(catId) {
-  if (catId === 'all') { showHomeView(0); return; }
+function focusCatalog() {
+  document.getElementById('sectionTitle').focus({ preventScroll: true });
+  document.getElementById('catalog').scrollIntoView({ block: 'start' });
+}
+
+function updateCatalogView(department, title, count, showHero = false) {
+  document.getElementById('storeHero').hidden = !showHero;
+  document.getElementById('sectionTitle').textContent = title;
+  document.getElementById('sectionCount').textContent = count + (count === 1 ? ' product' : ' products');
+  document.getElementById('backToHome').classList.toggle('hidden', department === 'all');
+  document.querySelectorAll('[data-department]').forEach(button => {
+    if (button.dataset.department === department) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  });
+}
+
+function resetSearchField() {
+  searchQuery = '';
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').hidden = true;
+}
+
+function filterCategory(catId, page = 0) {
+  if (catId === 'all') { showHomeView(0); focusCatalog(); return; }
+  resetSearchField();
   activeCategory = catId;
   isHomeView = false;
-  if (catId === "all") { setURL("all-products"); document.title = "All Products | RedHotDealz"; } else { setURL("category/" + catId); document.title = catId.replace(/_/g," ").replace(/\b\w/g,l=>l.toUpperCase()) + " | RedHotDealz"; }
-  const cat = CATEGORIES.find(c => c.id === catId);
-  const pool = allProducts.filter(p => !p._hideFromStore);
-  const filtered = catId === 'all' ? pool : pool.filter(p => p.category === catId);
+  const title = getCatMeta(catId).label;
+  const filtered = allProducts.filter(p => !p._hideFromStore && p.category === catId);
+  const limit = getPageLimit();
+  const totalPages = Math.ceil(filtered.length / limit);
+  page = Math.max(0, Math.min(page, totalPages - 1));
 
-  document.getElementById('sectionTitle').textContent = catId === 'all' ? 'All Products' : (cat ? cat.label : 'Products');
-  document.getElementById('sectionCount').textContent = `${filtered.length} item${filtered.length !== 1 ? 's' : ''}`;
-  document.getElementById('viewAllWrap').classList.add('hidden');
-  document.getElementById('backToHome').classList.remove('hidden');
-  document.getElementById('paginationWrap').classList.add('hidden');
-
-  renderGrid(filtered);
+  setURL('category/' + encodeURIComponent(catId) + (page ? '/' + page : ''));
+  document.title = title + ' | RedHotDealz';
+  updateCatalogView(catId, title, filtered.length);
+  renderGrid(filtered.slice(page * limit, (page + 1) * limit));
   buildCategoryBar(allProducts);
+  renderPagination(page, totalPages, 'showCategoryPage');
+  focusCatalog();
+}
+
+function showCategoryPage(page) {
+  filterCategory(activeCategory, page);
 }
 
 let currentPage = 0;
@@ -3921,13 +3682,11 @@ function getPageLimit() {
 }
 
 function showHomeView(page) {
+  resetSearchField();
   activeCategory = 'all';
   isHomeView = true;
-  if (page !== undefined) {
-    currentPage = page;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-  document.title = 'RedHotDealz — Brand New Products. Up to 50% Off.';
+  if (page !== undefined) currentPage = page;
+  document.title = 'RedHotDealz | Phones, Tech, Fashion & Home';
 
   const pool = allProducts.filter(p => !p._hideFromStore && !p.sold);
   const limit = getPageLimit();
@@ -3935,17 +3694,16 @@ function showHomeView(page) {
   currentPage = Math.max(0, Math.min(currentPage, totalPages - 1));
   setURL(currentPage > 0 ? 'page/' + currentPage : '');
   const start = currentPage * limit;
-  const pageProducts = pool.slice(start, start + limit);
 
-  document.getElementById('sectionTitle').textContent = 'Latest Deals';
-  document.getElementById('sectionCount').textContent = pool.length
-    ? pool.length + ' item' + (pool.length !== 1 ? 's' : '') : '';
-  document.getElementById('backToHome').classList.add('hidden');
-  document.getElementById('viewAllWrap').classList.toggle('hidden', pool.length <= limit);
-
-  renderGrid(pageProducts, currentPage);
+  updateCatalogView('all', 'Shop all products', pool.length, currentPage === 0);
+  renderGrid(pool.slice(start, start + limit));
   buildCategoryBar(allProducts);
-  renderPagination(currentPage, totalPages);
+  renderPagination(currentPage, totalPages, 'showCatalogPage');
+}
+
+function showCatalogPage(page) {
+  showHomeView(page);
+  focusCatalog();
 }
 
 function renderPagination(current, total, goToPage = 'showHomeView') {
@@ -3964,7 +3722,7 @@ function renderPagination(current, total, goToPage = 'showHomeView') {
       if (i === current - 2 || i === current + 2) btns += '<span class="page-dots">…</span>';
       continue;
     }
-    btns += `<button class="page-btn ${i === current ? 'active' : ''}" onclick="${goToPage}(${i})">${i + 1}</button>`;
+    btns += `<button class="page-btn ${i === current ? 'active' : ''}" ${i === current ? 'aria-current="page"' : ''} onclick="${goToPage}(${i})">${i + 1}</button>`;
   }
 
   btns += `<button class="page-btn" onclick="${goToPage}(${current + 1})" ${current >= total - 1 ? 'disabled' : ''}>Next →</button>`;
@@ -3974,22 +3732,22 @@ function renderPagination(current, total, goToPage = 'showHomeView') {
 }
 
 
-function showHotDealsView() {
+function showHotDealsView(page = 0) {
+  resetSearchField();
   activeCategory = 'hot';
   isHomeView = false;
-  setURL('hot-deals');
-  document.title = 'Hot Deals | RedHotDealz';
-  const hotDeals = allProducts.filter(p => p.hot_deal && !p._hideFromStore);
+  const hotDeals = allProducts.filter(p => p.hot_deal && !p.sold && !p._hideFromStore);
+  const limit = getPageLimit();
+  const totalPages = Math.ceil(hotDeals.length / limit);
+  page = Math.max(0, Math.min(page, totalPages - 1));
+  setURL('hot-deals' + (page ? '/' + page : ''));
+  document.title = 'Hot deals | RedHotDealz';
 
-  document.getElementById('sectionTitle').textContent = '✦ Hot Deals';
-  document.getElementById('sectionCount').textContent = hotDeals.length
-    ? `${hotDeals.length} hand-picked deal${hotDeals.length !== 1 ? 's' : ''}`
-    : '';
-  document.getElementById('viewAllWrap').classList.add('hidden');
-  document.getElementById('backToHome').classList.remove('hidden');
-
-  renderGrid(hotDeals);
+  updateCatalogView('hot', 'Hot deals', hotDeals.length);
+  renderGrid(hotDeals.slice(page * limit, (page + 1) * limit));
   buildCategoryBar(allProducts);
+  renderPagination(page, totalPages, 'showHotDealsView');
+  focusCatalog();
 }
 
 /* ════════════════════════════════════════════════
@@ -4003,54 +3761,27 @@ function getCatMeta(catId) {
   return { label, icon: '' };
 }
 
-const SEASONAL_PROMOS = [
-  ['black-friday', 'Black Friday', 'Tech worth unwrapping', 'Headphones, speakers and everyday upgrades', 'technology'],
-  ['christmas', 'Christmas gift shop', 'Good gifts, great finds', 'Shop beauty, skincare and stocking stuffers', 'beauty'],
-  ['thanksgiving', 'Thanksgiving weekend', 'Make yourself at home', 'Find kitchen essentials, lighting and cozy home picks', 'home']
-];
-
-function renderSeasonalBanner(index) {
-  const [theme, season, title, subtitle, category] = SEASONAL_PROMOS[index % SEASONAL_PROMOS.length];
-  const photos = CATALOG_PRODUCTS.filter(p => p.category === category).slice(0, 3);
-  return `<aside class="seasonal-promo ${theme}">
-    <div><p>${season}</p><h2>${title}</h2><p>${subtitle}</p>
-      <button type="button" onclick="filterCategory('${category}')">Shop ${getCatMeta(category).label}</button></div>
-    <div class="seasonal-photos" aria-hidden="true">${photos.map(p => `<img src="${p.media_urls[0]}" alt="" loading="lazy">`).join('')}</div>
-  </aside>`;
-}
-
-function renderGrid(products, promoPage) {
+function renderGrid(products, emptyMessage = 'There are no products in this department yet.') {
   const grid = document.getElementById('productGrid');
-  grid.style.transition = 'opacity .15s ease';
-  grid.style.opacity = '0';
-  setTimeout(() => {
-    grid.style.opacity = '1';
-  }, 150);
   if (!products.length) {
     grid.innerHTML = `<div class="empty-state">
-      <p>No products here yet. Check back soon.</p>
+      <p>${emptyMessage}</p><button class="btn-back" onclick="clearSearch()">Browse all products</button>
     </div>`;
     return;
   }
 
-  grid.innerHTML = products.map((p, index) => {
+  grid.innerHTML = products.map(p => {
     const cat = getCatMeta(p.category);
-    const discount = p.retail_price ? Math.round((1 - p.price / p.retail_price) * 100) : null;
+    const discount = !p.demo && p.retail_price > p.price ? Math.round((1 - p.price / p.retail_price) * 100) : 0;
     const mediaEl = p.media_urls && p.media_urls[0]
       ? (p.media_urls[0].match(/\.(mp4|mov|webm)$/i)
           ? `<video src="${p.media_urls[0]}" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
-          : `<img src="${p.media_urls[0]}" alt="${p.name}" loading="lazy" />`)
+          : `<img src="${p.media_urls[0]}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('Image unavailable'))" />`)
       : `<div class="card-placeholder"></div>`;
 
     const soldStamp = p.sold ? `<div class="sold-stamp">Sold</div>` : '';
-    const hotBadge = p.hot_deal && !p.sold ? `<div class="card-badge" style="background:#f97316">✦ Hot</div>` : '';
-
-    const promo = promoPage !== undefined && (index === 0 || index === 16)
-      ? renderSeasonalBanner(promoPage + (index === 16 ? 1 : 0))
-      : '';
-    return `${promo}<div class="product-card ${p.sold ? 'sold' : ''}" onclick="${p.sold ? '' : `openModal(${p.id})`}" style="${p.sold ? 'cursor:default' : ''}">
-      ${hotBadge}
-      ${discount && !p.sold ? `<div class="card-badge" ${p.demo ? 'title="Illustrative discount"' : ''}>-${discount}%</div>` : ''}
+    return `<article class="product-card ${p.sold ? 'sold' : ''}" onclick="${p.sold ? '' : `openModal(${p.id})`}">
+      ${discount && !p.sold ? `<div class="card-badge">${discount}% off</div>` : ''}
       <div class="card-media" style="position:relative">
         ${mediaEl}
         ${soldStamp}
@@ -4060,12 +3791,12 @@ function renderGrid(products, promoPage) {
         <div class="card-name">${p.name}</div>
         <div class="card-prices">
           <div class="card-price">$${Number(p.price).toFixed(2)}</div>
-          ${p.retail_price ? `<div class="card-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
+          ${discount ? `<div class="card-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         </div>
-        ${p.demo ? '<div style="font-size:10px;color:#666">Sample price</div>' : ''}
-        ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Product</button>` : `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View Deal</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
+        ${p.demo ? '<p class="sample-price">Sample listing</p>' : ''}
+        ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View details</button>` : `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View details</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
       </div>
-    </div>`;
+    </article>`;
   }).join('');
 }
 
@@ -4098,7 +3829,7 @@ async function loadProducts() {
     console.error('RHD: Fetch error:', e);
   }
 
-  console.log('RHD: Calling showHomeView...');
+  document.getElementById('catalogNotice').hidden = allProducts !== CATALOG_PRODUCTS;
   // Hide products sold more than 24h ago from store (stays in admin)
   const now24 = new Date();
   allProducts.forEach(p => {
@@ -4161,9 +3892,12 @@ async function loadProducts() {
 /* ════════════════════════════════════════════════
    PRODUCT MODAL
 ═══════════════════════════════════════════════════ */
+let productOpenedFromCatalog = false;
+
 function openModal(id) {
   const p = allProducts.find(x => x.id === id);
   if (!p) return;
+  if (!readHash().startsWith('product/')) productOpenedFromCatalog = true;
   setURL('product/' + toSlug(p.name));
 
   // Only count view once per device per product — permanently stored
@@ -4187,7 +3921,7 @@ function openModal(id) {
     }
   } catch(e) {}
   const cat = getCatMeta(p.category);
-  const discount = p.retail_price ? Math.round((1 - p.price / p.retail_price) * 100) : null;
+  const discount = !p.demo && p.retail_price > p.price ? Math.round((1 - p.price / p.retail_price) * 100) : 0;
   const savings = p.retail_price ? (p.retail_price - p.price).toFixed(2) : null;
 
   const mediaHtml = p.media_urls && p.media_urls.length
@@ -4201,10 +3935,10 @@ function openModal(id) {
     <div class="modal-media-wrap">${mediaHtml}</div>
     <div class="modal-body">
       <div class="modal-cat-tag">${cat.label}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
-      <div class="modal-name">${p.name}</div>
+      <div class="modal-name" id="productTitle">${p.name}</div>
       <div class="modal-prices">
         <div class="modal-price">$${Number(p.price).toFixed(2)}</div>
-        ${p.retail_price ? `<div class="modal-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
+        ${discount ? `<div class="modal-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         ${discount ? `<div class="modal-save">Save ${discount}% ($${savings})</div>` : ''}
       </div>
       ${p.description ? `
@@ -4378,7 +4112,9 @@ async function submitInlineReview(productId) {
 function closeModal() {
   document.getElementById('productModal').classList.add('hidden');
   document.body.style.overflow = '';
-  history.back();
+  if (productOpenedFromCatalog) history.back();
+  else showHomeView(0);
+  productOpenedFromCatalog = false;
 }
 document.getElementById('productModal').addEventListener('click', e => {
   if (e.target === document.getElementById('productModal')) closeModal();
@@ -5157,12 +4893,12 @@ function handleSearch(q, page = 0) {
   page = Math.max(0, Math.min(page, totalPages - 1));
   setURL('search/' + encodeURIComponent(query) + (page ? '/' + page : ''));
   document.title = 'Search: ' + query + ' | RedHotDealz';
-  document.getElementById('sectionTitle').textContent = 'Results for "' + query + '"';
-  document.getElementById('backToHome').classList.remove('hidden');
-  document.getElementById('viewAllWrap').classList.add('hidden');
-  renderGrid(results.slice(page * limit, (page + 1) * limit));
+  isHomeView = false;
+  activeCategory = 'search';
+  updateCatalogView('search', 'Results for "' + query + '"', results.length);
+  renderGrid(results.slice(page * limit, (page + 1) * limit), 'No matches. Try a product name, brand or SKU.');
   renderPagination(page, totalPages, 'showSearchPage');
-  document.querySelector('.products-section').scrollIntoView({ block: 'start' });
+  focusCatalog();
 }
 
 function showSearchPage(page) {
@@ -5170,10 +4906,8 @@ function showSearchPage(page) {
 }
 
 function clearSearch() {
-  document.getElementById('searchInput').value = '';
-  document.getElementById('searchClear').hidden = true;
-  searchQuery = '';
   showHomeView(0);
+  window.scrollTo({ top: 0 });
 }
 
 /* ════════════════════════════════════════════════
@@ -5955,9 +5689,6 @@ async function submitEmail() {
   showToast('You are subscribed! We will notify you of new deals.', 'success');
 }
 
-// Show email popup after 30 seconds
-setTimeout(showEmailPopup, 30000);
-
 // Render recently viewed on load
 setTimeout(renderRecentlyViewed, 1000);
 
@@ -6029,16 +5760,6 @@ function showTerms() {
 /* ════════════════════════════════════════════════
    DRAFT SAVE / RESTORE
 ═══════════════════════════════════════════════════ */
-/* ════════════════════════════════════════════════
-   LOCK — prevent pinch zoom & page rotation drift
-═══════════════════════════════════════════════════ */
-document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
-document.addEventListener('gesturechange', function(e) { e.preventDefault(); }, { passive: false });
-document.addEventListener('gestureend', function(e) { e.preventDefault(); }, { passive: false });
-document.addEventListener('touchmove', function(e) {
-  if (e.touches.length > 1) e.preventDefault();
-}, { passive: false });
-
 /* ════════════════════════════════════════════════
    SECRET ADMIN ACCESS
    To open admin: add ?admin=open to your URL
@@ -6134,8 +5855,8 @@ function toSlug(str) {
 
 function setURL(hash) {
   try {
-    if (!hash) history.replaceState(null, '', window.location.pathname);
-    else history.pushState(null, '', '#' + hash);
+    if (hash === readHash()) return;
+    history.pushState(null, '', hash ? '#' + hash : window.location.pathname + window.location.search);
   } catch(e) {}
 }
 
@@ -6148,12 +5869,14 @@ function routeFromHash(hash) {
     showHomeView(0);
   } else if (/^page\/\d+$/.test(hash)) {
     showHomeView(Number(hash.slice(5)));
-  } else if (hash === 'hot-deals') {
-    showHotDealsView();
+  } else if (/^hot-deals(?:\/\d+)?$/.test(hash)) {
+    showHotDealsView(Number(hash.split('/')[1]) || 0);
   } else if (hash === 'all-products') {
     filterCategory('all');
   } else if (hash.startsWith('category/')) {
-    filterCategory(hash.replace('category/', ''));
+    const [, category, page] = hash.split('/');
+    try { filterCategory(decodeURIComponent(category), Number(page) || 0); }
+    catch { showHomeView(0); }
   } else if (hash.startsWith('product/')) {
     const slug = hash.replace('product/', '');
     const p = allProducts.find(x => toSlug(x.name) === slug);
@@ -6182,7 +5905,13 @@ function routeFromHash(hash) {
 
 // Handle browser back/forward
 window.addEventListener('hashchange', () => {
-  routeFromHash(readHash());
+  const hash = readHash();
+  if (!hash.startsWith('product/')) {
+    productOpenedFromCatalog = false;
+    document.getElementById('productModal').classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  routeFromHash(hash);
 });
 
 function handleURLOnLoad() {
