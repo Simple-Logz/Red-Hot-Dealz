@@ -6068,8 +6068,7 @@ function getGalleryViews(product) {
     url,
     video: /\.(mp4|mov|webm)(?:[?#]|$)/i.test(url)
   }));
-  const photos = views.filter(view => !view.video);
-  if (photos.length === 1) views.push({ ...photos[0], detail: true });
+  // Never manufacture a second view from the same photograph.
   return views;
 }
 
@@ -6129,6 +6128,13 @@ function renderProductGallery(container, product) {
     } else {
       media.alt = product.name + ' – ' + labels[index];
       media.loading = index === 0 ? 'eager' : 'lazy';
+      media.style.cursor = 'zoom-in';
+      media.addEventListener('click', () => {
+        const zoomed = media.dataset.zoomed === 'true';
+        media.dataset.zoomed = String(!zoomed);
+        media.style.transform = zoomed ? '' : 'scale(2)';
+        media.style.cursor = zoomed ? 'zoom-in' : 'zoom-out';
+      });
     }
     media.addEventListener('error', () => {
       slide.classList.remove('detail');
@@ -6158,7 +6164,13 @@ function renderProductGallery(container, product) {
     thumbnails.append(button);
   });
 
-  if (!thumbnails) return;
+  if (!thumbnails) {
+    const note = document.createElement('p');
+    note.textContent = 'One product photo available. Additional angles have not been supplied.';
+    note.style.cssText = 'font-size:12px;color:#666;padding:8px 12px';
+    container.append(note);
+    return;
+  }
   container.querySelector('.prev').addEventListener('click', () => select(current - 1));
   container.querySelector('.next').addEventListener('click', () => select(current + 1));
   track.addEventListener('scroll', update, { passive: true });
