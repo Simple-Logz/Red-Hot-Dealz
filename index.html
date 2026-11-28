@@ -820,6 +820,22 @@
   }
 
   /* Product grid fades in */
+  .featured-products { margin: 24px var(--store-gutter); }
+  .featured-products h2 { font: 800 28px/1.1 var(--font-head); }
+  .featured-products .product-grid, .product-grid.catalog-rail {
+    display: grid;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(155px, 24vw, 245px);
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 4px 2px 14px;
+  }
+  .featured-products .product-card, .catalog-rail .product-card { scroll-snap-align: start; }
+  .catalog-browser { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+  .catalog-browser [hidden], #paginationTop[hidden] { display: none; }
+  #paginationTop:not([hidden]) { display: flex; margin: 0 0 12px; }
   .product-grid { animation: fadeSlideUp .3s ease both; }
 
   /* Each card staggers in */
@@ -1221,6 +1237,16 @@
         </button>
       </div>
     </section>
+    <section class="featured-products" id="featuredProducts" aria-labelledby="featuredHeading" hidden>
+      <div class="promo-header">
+        <h2 id="featuredHeading">Featured finds</h2>
+        <div class="promo-controls">
+          <button type="button" aria-label="Previous featured products" aria-controls="featuredGrid" onclick="scrollProductRail('featuredGrid', -1)">‹</button>
+          <button type="button" aria-label="Next featured products" aria-controls="featuredGrid" onclick="scrollProductRail('featuredGrid', 1)">›</button>
+        </div>
+      </div>
+      <div class="product-grid" id="featuredGrid" aria-label="Featured products"></div>
+    </section>
   </div>
 
   <!-- PRODUCTS -->
@@ -1235,6 +1261,12 @@
       </div>
     </div>
     <p class="catalog-notice" id="catalogNotice" hidden>Live inventory is temporarily unavailable. The sample listings below show example products and prices.</p>
+    <div class="catalog-browser" id="catalogBrowser" hidden>
+      <button type="button" class="page-btn" id="browseSideways" aria-pressed="false" onclick="toggleCatalogRail()">Browse side to side</button>
+      <button type="button" class="page-btn" id="railPrev" onclick="scrollProductRail('productGrid', -1)" aria-controls="productGrid" hidden>← Previous products</button>
+      <button type="button" class="page-btn page-btn-next" id="railNext" onclick="scrollProductRail('productGrid', 1)" aria-controls="productGrid" hidden>Next products →</button>
+    </div>
+    <nav class="pagination-wrap" id="paginationTop" aria-label="Catalog pages" hidden></nav>
     <div class="product-grid" id="productGrid">
       <div style="text-align:center;padding:60px 20px;color:#aaa;font-size:14px">Loading…</div>
     </div>
@@ -3662,6 +3694,51 @@ const CATALOG_PRODUCTS = applySampleDiscounts([
     }))
 ]);
 
+// Manufacturer listings are browseable and link to their source instead of using store checkout.
+const TOY_PREVIEWS = [
+  [7868937797686, "Wooden Gingerbread House Play Set – Winter Frost", 32.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/ae540c0ba010cb08846f8098101eb20e184b15ff.jpg?v=1758722737", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/7eacba18aec35e3fd7a70fa57653449c439ba4da.jpg?v=1758722737", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/848115f668130c7f98f8623da06c0079318f36aa.jpg?v=1758722737", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/6fbd355f2f67306f407738f6bc2a069e73b15c5f.jpg?v=1758722737"], "https://www.melissaanddoug.com/products/wooden-gingerbread-house-play-set-winter-frost"],
+  [7774103470134, "Simmer & Stir Stovetop Play Set with Color Changing Water WOW!", 17.15, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/6bb3417e3cf6e0c99b1ee2a6d4ae6c67876d9997.jpg?v=1780432231", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/f19556f1303756a706e7319b673d403e5b7e3b95.jpg?v=1780432231", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/32bb586211b336a172b19feee7f57a7b6fdf7585.jpg?v=1780432231", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/06d2ccae4e83e4313640efa6d1efbabec1e01a0f.jpg?v=1780432231"], "https://www.melissaanddoug.com/products/simmer-stir-stove-top-play-set"],
+  [6787564666934, "Dust! Sweep! Mop! Cleaning Play Set", 34.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/2023-11-16_27686902-2f20-4b8a-b06c-5bc80ed5280a.jpg?v=1700170483", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/44142f7589fe4cfecbaeeaf0de335267a2ec8045.jpg?v=1700170485", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/aeaed35c5c33a5fb064cf4dc00c7fa79547bfe86.jpg?v=1700170484", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/61029019c9e6a413e24a26cab9f72651343976f7.jpg?v=1700170484"], "https://www.melissaanddoug.com/products/dust-sweep-mop"],
+  [6787524001846, "Slice & Bake Cookie Set - Wooden Play Food", 24.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/2023-11-02_c8a1beca-b9a1-4113-936c-ebea524f9bae.jpg?v=1698950674", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/747858e622cde5b4f8aafb857af4acab9d257b51.jpg?v=1698950677", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/9c1d8f32a221ee375a72edba1ebfca9db19219cd.jpg?v=1698950680", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/b34dd0a5bfda8c3d72ed0219734a80e4ccfdad04.jpg?v=1698950683"], "https://www.melissaanddoug.com/products/slice-and-bake-cookie-set-wooden-play-food"],
+  [6787589079094, "Wooden Brew & Serve Coffee Set", 30.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Wooden-Brew-Serve-Coffee-Set-009842-1-Pieces-Out.jpg?v=1664911638", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Wooden-Brew-Serve-Coffee-Set-009842-1-Kid-Lifestyle.jpg?v=1664911640", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Wooden-Brew-Serve-Coffee-Set-009842-1-Packaging-Photo.jpg?v=1664911641", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Wooden-Brew-Serve-Coffee-Set-009842-1-Product-Only-Lifestyle.jpg?v=1664911642"], "https://www.melissaanddoug.com/products/wooden-brew-serve-coffee-set"],
+  [6787524198454, "Let's Play House! Grocery Cans", 18.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Let-s-Play-House_-Grocery-Cans-004088-1-Pieces-Out.jpg?v=1664899599", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Let-s-Play-House_-Grocery-Cans-004088-1-Kid-Lifestyle.jpg?v=1664899601", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Let-s-Play-House_-Grocery-Cans-004088-1-Packaging-Photo.jpg?v=1664899602", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Let-s-Play-House_-Grocery-Cans-004088-1-Pieces-Out_df173a63-c7da-4bf8-ad07-04c57ed87507.jpg?v=1664899604"], "https://www.melissaanddoug.com/products/lets-play-house-grocery-cans"],
+  [6787536519222, "Fresh Mart Grocery Store Companion Collection", 41.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Fresh-Mart-Grocery-Store-Companion-Collection-005183-1-Pieces-Out.jpg?v=1670013137", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Fresh-Mart-Grocery-Store-Companion-Collection-005183-2-Kid-Lifestyle.jpg?v=1670013139", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Fresh-Mart-Grocery-Store-Companion-Collection-005183-3-Packaging-Photo.jpg?v=1670013142", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Fresh-Mart-Grocery-Store-Companion-Collection-005183-4-Pieces-Out.jpg?v=1670013143"], "https://www.melissaanddoug.com/products/fresh-mart-grocery-store-companion-collection"],
+  [6787564175414, "Get Well Doctor's Kit Play Set", 23.97, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Get-Well-Doctor-s-Kit-Play-Set-008569-1-Pieces-Out.jpg?v=1666635216", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Get-Well-Doctor-s-Kit-Play-Set-008569-2-Kid-Lifestyle.jpg?v=1666635217", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Get-Well-Doctor-s-Kit-Play-Set-008569-3-Packaging-Photo.jpg?v=1666635219", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Get-Well-Doctor-s-Kit-Play-Set-008569-4-Pieces-Out.jpg?v=1666635220"], "https://www.melissaanddoug.com/products/get-well-doctors-kit-play-set"],
+  [6787523936310, "Metal Grocery Shopping Cart Toy", 92.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/2024-07-11.jpg?v=1720729535", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/70d5a63619ce6c26c0024e71783178411781d8bc.jpg?v=1720729538", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/913af1e94e80898f52588c057c590a5cb977f8ce.jpg?v=1720729541", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/030331bfd620b71dbe8e13dd869f1376df9e87bf.jpg?v=1720729544"], "https://www.melissaanddoug.com/products/shopping-cart-toy-metal-grocery-wagon"],
+  [6787536650294, "Star Diner Restaurant Play Set", 41.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Star-Diner-Restaurant-Play-Set-005188-1-Pieces-Out.jpg?v=1666635897", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Star-Diner-Restaurant-Play-Set-005188-2-Kid-Lifestyle.jpg?v=1666635899", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Star-Diner-Restaurant-Play-Set-005188-3-Packaging-Photo.jpg?v=1666635900", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Star-Diner-Restaurant-Play-Set-005188-4-Detail-Photo.jpg?v=1666635902"], "https://www.melissaanddoug.com/products/star-diner-restaurant-play-set"],
+  [6787579969590, "Prepare & Serve Pasta Set", 43.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Prepare-Serve-Pasta-009361-1-Pieces-Out_cb267835-d905-4700-88e8-ce6872c19ca2.jpg?v=1664905419", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Prepare-Serve-Pasta-009361-1-Kid-Lifestyle.jpg?v=1664905420", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Prepare-Serve-Pasta-009361-1-Packaging-Photo.jpg?v=1664905422", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Prepare-Serve-Pasta-009361-1-Detail-Photo.jpg?v=1664905423"], "https://www.melissaanddoug.com/products/prepare-serve-pasta-set"],
+  [6787576823862, "Slice & Toss Salad Set", 43.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Slice-Toss-Salad-Set-009310-1-Pieces-Out.jpg?v=1664908302", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Slice-Toss-Salad-Set-009310-1-Kid-Lifestyle.jpg?v=1664908304", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Slice-Toss-Salad-Set-009310-1-Packaging-Photo.jpg?v=1664908305", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Slice-Toss-Salad-Set-009310-1-Detail-Photo.jpg?v=1664908307"], "https://www.melissaanddoug.com/products/slice-toss-salad-set"],
+  [6787524165686, "Scoop & Stack Ice Cream Cone Magnetic Play Set", 34.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/13393_128504846_1.jpg?v=1701444889", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/8298492ea5665454da7f893190487c4712290093.jpg?v=1701444889", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/31bc4d086ee3dca77c93f170b0caed663d9b7346.jpg?v=1701444889", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/9ff541f2e5074fccdd6a7384851f59ede1b3d0e5.jpg?v=1701444889"], "https://www.melissaanddoug.com/products/scoop-stack-ice-cream-cone-playset"],
+  [6787564863542, "Super Smile Dentist Play Set", 23.97, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/c71e05def661cd3f03b294e3fcb9309eebb6bdbe.jpg?v=1695310939", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/e7a572b0725772c6561bea26c1df68e40d6c5382.jpg?v=1695310939", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/6d0603e361cc326594a652da4b30714ff5cc5c23.jpg?v=1695310935", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/0beaa6d32614465d4878b54b0fee7569cd2a7a97.jpg?v=1695310936"], "https://www.melissaanddoug.com/products/super-smile-dentist-play-set"],
+  [6787522953270, "Felt Food Sandwich Play Set", 26.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/2023-11-02_5fe6b278-f851-4465-ae57-44a992cd2cfc.jpg?v=1698950135", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/0a3f616c7aa2225d93521d539e6ab15d76064112.jpg?v=1698950139", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/7c79f299a4029574dddbd07c8ccf07dd3caf23e8.jpg?v=1698950141", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/fdd824de5fdbab3efb1bcd0c6fc763af356eb5a7.jpg?v=1698950145"], "https://www.melissaanddoug.com/products/felt-play-food-sandwich-set"],
+  [6787520364598, "Wooden Fold & Go Barn", 76.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Fold-Go-Barn-003700-1-Pieces-Out.jpg?v=1664911946", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Fold-Go-Barn-003700-1-Kid-Lifestyle.jpg?v=1664911947", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Fold-Go-Barn-003700-1-Packaging-Photo.jpg?v=1664911949", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Fold-Go-Barn-003700-1-Pieces-Out_c9605b05-3d38-4754-a169-8bab943dea9f.jpg?v=1664911950"], "https://www.melissaanddoug.com/products/wooden-fold-go-barn"],
+  [6787584229430, "Top & Bake Pizza Counter - Wooden Play Food", 59.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/dc3d6e11c82d1ab2f8e2b562c6dd53eae932feaa.jpg?v=1747934085", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/4a565872c6a0c08ec2f4612a22f11cf1ab9c977a_b18a3bbe-1a8d-4da3-aa3c-20543443b0fa.jpg?v=1747934085", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/b947700e0c097498c63704dcba41643a30e0317f.jpg?v=1747934085", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/20a822fba9c6cbf845be826d667aa3cdfa1bfc0a.jpg?v=1747934085"], "https://www.melissaanddoug.com/products/top-bake-pizza-counter-wooden-play-food"],
+  [6787536027702, "Slice & Bake Christmas Cookie Play Set", 24.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Slice-Bake-Christmas-Cookie-Play-Set-005158-1-Pieces-Out.jpg?v=1664908261", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Slice-Bake-Christmas-Cookie-Play-Set-005158-1-Kid-Lifestyle.jpg?v=1664908263", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Slice-Bake-Christmas-Cookie-Play-Set-005158-1-Packaging-Photo.jpg?v=1664908264", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Slice-Bake-Christmas-Cookie-Play-Set-005158-1-Pieces-Out_30ab4b50-ac28-4c9c-b738-8978e36966ca.jpg?v=1664908266"], "https://www.melissaanddoug.com/products/slice-bake-christmas-cookie-play-set"],
+  [6787535929398, "Sandwich Making Set - Wooden Play Food", 30.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Sandwich-Making-Set-000513-1-Pieces-Out.jpg?v=1664907085", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Sandwich-Making-Set-000513-1-Kid-Lifestyle.jpg?v=1664907086", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Sandwich-Making-Set-000513-1-Packaging-Photo.jpg?v=1664907088", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Sandwich-Making-Set-000513-1-Detail-Photo.jpg?v=1664907089"], "https://www.melissaanddoug.com/products/sandwich-making-set-wooden-play-food"],
+  [6787579772982, "Stir & Serve Cooking Utensils", 18.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/files/2024-03-29.jpg?v=1711742525", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/4b35c16c074eb031bfb465a9f8ae0513414a8ee5.jpg?v=1711742529", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/dc01de65a71c262aa85734aa653434963108ee81.jpg?v=1711742532", "https://cdn.shopify.com/s/files/1/0550/8487/5830/files/f27aba9c0c8ce06e5bde4169c1e24255f8f4ffea.jpg?v=1711742535"], "https://www.melissaanddoug.com/products/stir-serve-cooking-utensils"],
+  [6787523870774, "Triple-Layer Party Cake - Wooden Play Food", 30.99, ["https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Triple-Layer-Party-Cake-004069-1-Pieces-Out.jpg?v=1664910168", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Triple-Layer-Party-Cake-004069-1-Kid-Lifestyle.jpg?v=1664910169", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Triple-Layer-Party-Cake-004069-1-Packaging-Photo.jpg?v=1664910171", "https://cdn.shopify.com/s/files/1/0550/8487/5830/products/Triple-Layer-Party-Cake-004069-1-Detail-Photo.jpg?v=1664910172"], "https://www.melissaanddoug.com/products/triple-layer-party-cake-wooden-play-food"]
+].map(([id, name, price, media_urls, source]) => ({
+  id: -id, name, price, media_urls, source, category: 'toys', brand: 'Melissa & Doug',
+  demo: true, externalListing: true, expandedCatalog: true
+}));
+
+function supplementStorefront(products) {
+  const normalize = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const names = new Set(products.map(product => normalize(product.name)));
+  const categoryCounts = new Map();
+  const additions = [];
+  for (const product of [...TOY_PREVIEWS, ...CATALOG_PRODUCTS]) {
+    const name = normalize(product.name);
+    const count = categoryCounts.get(product.category) || 0;
+    if (names.has(name) || !product.media_urls?.length ||
+        (!product.externalListing && (product.category === 'toys' || count >= 6))) continue;
+    names.add(name);
+    categoryCounts.set(product.category, count + 1);
+    additions.push({...product, expandedCatalog: true});
+  }
+  return [...products, ...additions];
+}
+
 function spreadCatalogAdditions(products) {
   const additions = products.filter(product => product.expandedCatalog);
   if (!additions.length || additions.length === products.length) return products;
@@ -3792,9 +3869,7 @@ function updatePromoControls() {
 
 window.addEventListener('resize', updatePromoControls);
 
-let pagingInProgress = false;
 function focusCatalog() {
-  if (pagingInProgress) return;
   document.getElementById('sectionTitle').focus({ preventScroll: true });
   document.getElementById('catalog').scrollIntoView({ block: 'start' });
 }
@@ -4001,9 +4076,20 @@ function matchesDepartment(product, department) {
   if (product.category === department || product.departments?.includes(department)) return true;
 
   const name = product.name || '';
+  const relatedDepartments = {
+    toys: /\b(?:building blocks|play sets?|toy cars?|toy trains?|dollhouses?|plush toys?|jigsaw puzzles?|board games?|action figures?|stuffed animals?)\b/i,
+    games: /\b(?:board games?|card games?|jigsaw puzzles?|video games?)\b/i,
+    pet: /\b(?:pet (?:beds?|bowls?|pens?|carriers?|gates?)|dog (?:beds?|treats?|jerky|leashes?|food)|cat (?:litter|trees?|food)|whole paws)\b/i,
+    automobile: /\b(?:windshield wipers?|car (?:chargers?|mats?|covers?|mounts?|organizers?)|jumper cables?)\b/i,
+    personal_care: /\b(?:toothbrush(?:es)?|deodorant|antiperspirant|tampons?|body wash|floss)\b/i,
+    gadget: /\b(?:smart plugs?|portable chargers?|power banks?|fitness trackers?|bluetooth trackers?)\b/i,
+    accessories: /\b(?:belts?|sunglasses|wallets?|handbags?|scarves|neck ties?|bow ties?)\b/i,
+    kitchen: /\b(?:cookware|bakeware|cutlery|flatware|cookers?|skillets?|coffee makers?|kitchen scales?)\b/i
+  };
+  if (relatedDepartments[department]?.test(name)) return true;
   const kidsFashion = product.category === 'kids_clothing' ||
     (product.category === 'fashion' && /\b(?:boys|girls|kids|toddler|little kid)\b/i.test(name));
-  if (department === 'kids') return kidsFashion || product.category === 'toys';
+  if (department === 'kids') return kidsFashion || matchesDepartment(product, 'toys');
   if (department === 'kids_clothing') return kidsFashion &&
     !/\b(?:shoes?|sneakers?|boots?|sandals?|slippers?|flats?|loafers?)\b/i.test(name);
   if (department === 'fashion') return ['mens', 'womens', 'kids_clothing'].includes(product.category);
@@ -4042,7 +4128,7 @@ function filterCategory(catId, page = 0) {
   setURL('category/' + encodeURIComponent(catId) + (page ? '/' + page : ''));
   document.title = title + ' | RedHotDealz';
   updateCatalogView(catId, title, filtered.length);
-  renderGrid(filtered.slice(page * limit, (page + 1) * limit));
+  renderCatalog(filtered, page * limit, (page + 1) * limit);
   buildCategoryBar(allProducts);
   renderPagination(page, totalPages, 'showCategoryPage');
   focusCatalog();
@@ -4055,9 +4141,7 @@ function showCategoryPage(page) {
 let currentPage = 0;
 
 function getPageLimit() {
-  const grid = document.getElementById('productGrid');
-  const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length);
-  return columns * Math.ceil(40 / columns);
+  return 48;
 }
 
 function showHomeView(page) {
@@ -4075,8 +4159,9 @@ function showHomeView(page) {
   const start = currentPage * limit;
 
   updateCatalogView('all', 'Shop all products', pool.length, currentPage === 0);
-  renderGrid(pool.slice(start, start + limit));
-  placeCatalogPromos();
+  renderCatalog(pool, start, start + limit);
+  if (!catalogRailEnabled) placeCatalogPromos();
+  refreshFeaturedProducts();
   buildCategoryBar(allProducts);
   renderPagination(currentPage, totalPages, 'showCatalogPage');
 }
@@ -4087,39 +4172,33 @@ function showCatalogPage(page) {
 }
 
 function navigateCatalogPage(handler, page) {
-  const y = window.scrollY;
-  pagingInProgress = true;
-  try { handler(page); } finally { pagingInProgress = false; }
-  requestAnimationFrame(() => {
-    window.scrollTo({top: Math.min(y, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)), behavior: 'instant'});
-    document.querySelector('#paginationWrap .page-btn.active')?.focus({preventScroll:true});
-  });
+  handler(page);
+  focusCatalog();
 }
+
 function renderPagination(current, total, goToPage = 'showHomeView') {
   const wrap = document.getElementById('paginationWrap');
-  if (!wrap) return;
-  if (total <= 1) { wrap.style.display = 'none'; return; }
+  const top = document.getElementById('paginationTop');
+  const visible = total > 1 && !catalogRailEnabled;
+  top.hidden = !visible;
+  wrap.style.display = visible ? 'flex' : 'none';
+  if (!visible) return;
 
-  wrap.classList.remove('hidden');
-  wrap.style.display = 'flex';
-
-  let btns = '';
-  btns += `<button class="page-btn" onclick="navigateCatalogPage(${goToPage}, ${current - 1})" ${current === 0 ? 'disabled' : ''}>← Prev</button>`;
-
-  for (let i = 0; i < total; i++) {
-    if (total > 7 && i !== 0 && i !== total - 1 && Math.abs(i - current) > 1) {
-      if (i === current - 2 || i === current + 2) btns += '<span class="page-dots">…</span>';
+  const previous = `<button class="page-btn" onclick="navigateCatalogPage(${goToPage}, ${current - 1})" ${current === 0 ? 'disabled' : ''}>← Previous</button>`;
+  const next = `<button class="page-btn page-btn-next" onclick="navigateCatalogPage(${goToPage}, ${current + 1})" ${current >= total - 1 ? 'disabled' : ''}>Next →</button>`;
+  const position = `<span class="page-label">Page ${current + 1} of ${total}</span>`;
+  top.innerHTML = previous + position + next;
+  const numbers = [];
+  for (let page = 0; page < total; page++) {
+    if (total > 7 && page !== 0 && page !== total - 1 && Math.abs(page - current) > 1) {
+      if (page === current - 2 || page === current + 2) numbers.push('<span class="page-dots">…</span>');
       continue;
     }
-    btns += `<button class="page-btn ${i === current ? 'active' : ''}" ${i === current ? 'aria-current="page"' : ''} onclick="navigateCatalogPage(${goToPage}, ${i})">${i + 1}</button>`;
+    const active = page === current;
+    numbers.push(`<button class="page-btn${active ? ' active' : ''}" ${active ? 'aria-current="page"' : ''} onclick="navigateCatalogPage(${goToPage}, ${page})">${page + 1}</button>`);
   }
-
-  btns += `<button class="page-btn" onclick="navigateCatalogPage(${goToPage}, ${current + 1})" ${current >= total - 1 ? 'disabled' : ''}>Next →</button>`;
-
-  if (current === total - 1) btns += '<span class="paging-end">Last page</span>';
-  wrap.innerHTML = btns;
+  wrap.innerHTML = previous + numbers.join('') + next;
 }
-
 
 function getDiscountPercent(product) {
   const price = Number(product.price);
@@ -4154,7 +4233,7 @@ function showHotDealsView(page = 0) {
   document.title = 'Hot deals | RedHotDealz';
 
   updateCatalogView('hot', 'Hot deals · 50% off', hotDeals.length);
-  renderGrid(hotDeals.slice(page * limit, (page + 1) * limit), 'No half-price offers right now.');
+  renderCatalog(hotDeals, page * limit, (page + 1) * limit, 'No half-price offers right now.');
   buildCategoryBar(allProducts);
   renderPagination(page, totalPages, 'showHotDealsView');
   focusCatalog();
@@ -4179,7 +4258,7 @@ const CATALOG_PROMOS = [
 
 function placeCatalogPromos() {
   const grid = document.getElementById('productGrid');
-  if (!isHomeView || !grid.clientWidth) return;
+  if (!isHomeView || catalogRailEnabled || !grid.clientWidth) return;
   const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
   if (Number(grid.dataset.promoColumns) === columns) return;
   grid.dataset.promoColumns = columns;
@@ -4214,13 +4293,19 @@ function renderGrid(products, emptyMessage = 'There are no products in this depa
     return;
   }
 
+  bindProductCards(grid, products);
+  grid.innerHTML = products.map(productCardMarkup).join('');
+}
+
+function bindProductCards(grid, products) {
   grid.onclick = event => {
     if (event.target.closest('.btn-add-cart')) return;
     const card = event.target.closest('[data-product-index]');
     if (card) openModal(products[Number(card.dataset.productIndex)].id);
   };
+}
 
-  grid.innerHTML = products.map((p, index) => {
+function productCardMarkup(p, index) {
     const cat = getCatMeta(p.category);
     const discount = getDiscountPercent(p);
     const mediaEl = p.media_urls && p.media_urls[0]
@@ -4243,16 +4328,126 @@ function renderGrid(products, emptyMessage = 'There are no products in this depa
           <div class="card-price">$${Number(p.price).toFixed(2)}</div>
           ${discount ? `<div class="card-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         </div>
-        ${p.demo ? '<p class="sample-price">Sample listing</p>' : ''}
+        ${p.demo ? '<p class="sample-price">' + (p.externalListing ? 'Manufacturer listing' : 'Sample listing') + '</p>' : ''}
         ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button type="button" class="card-cta">View details</button>` : `<button type="button" class="card-cta">View details</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
       </div>
     </article>`;
-  }).join('');
 }
 
 /* ════════════════════════════════════════════════
    LOAD PRODUCTS
 ═══════════════════════════════════════════════════ */
+const PRODUCT_RAIL_BATCH = 24;
+const FEATURED_INTERVAL = 30 * 60 * 1000;
+let catalogRailEnabled = false;
+let railProducts = [];
+let railLoaded = 0;
+let featuredSlot = -1;
+const productGrid = document.getElementById('productGrid');
+const catalogBrowser = document.getElementById('catalogBrowser');
+
+function renderCatalog(products, start, end, emptyMessage) {
+  catalogBrowser.hidden = !products.length;
+  productGrid.classList.toggle('catalog-rail', catalogRailEnabled && products.length > 0);
+  for (const id of ['railPrev', 'railNext']) {
+    document.getElementById(id).hidden = !catalogRailEnabled;
+  }
+  if (!catalogRailEnabled || !products.length) {
+    railProducts = [];
+    renderGrid(products.slice(start, end), emptyMessage);
+    return;
+  }
+  railProducts = products;
+  railLoaded = 0;
+  productGrid.replaceChildren();
+  bindProductCards(productGrid, products);
+  appendRailProducts();
+  productGrid.scrollLeft = 0;
+  updateCatalogRail();
+}
+
+function appendRailProducts() {
+  const start = railLoaded;
+  railLoaded = Math.min(start + PRODUCT_RAIL_BATCH, railProducts.length);
+  if (start === railLoaded) return;
+  productGrid.insertAdjacentHTML('beforeend', railProducts.slice(start, railLoaded)
+    .map((product, index) => productCardMarkup(product, start + index)).join(''));
+}
+
+function updateCatalogRail() {
+  if (!catalogRailEnabled || !railProducts.length) return;
+  const remaining = productGrid.scrollWidth - productGrid.clientWidth - productGrid.scrollLeft;
+  if (remaining < productGrid.clientWidth && railLoaded < railProducts.length) appendRailProducts();
+  document.getElementById('railPrev').disabled = productGrid.scrollLeft < 2;
+  document.getElementById('railNext').disabled = railLoaded === railProducts.length &&
+    productGrid.scrollWidth - productGrid.clientWidth - productGrid.scrollLeft < 2;
+}
+
+function scrollProductRail(id, direction) {
+  const rail = document.getElementById(id);
+  if (rail === productGrid && direction > 0) updateCatalogRail();
+  const step = (rail.firstElementChild?.getBoundingClientRect().width || 0) + 12;
+  if (!step) return;
+  const cards = Math.max(1, Math.floor(rail.clientWidth / step));
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  rail.scrollBy({left: direction * cards * step, behavior});
+}
+
+function toggleCatalogRail() {
+  catalogRailEnabled = !catalogRailEnabled;
+  const button = document.getElementById('browseSideways');
+  button.setAttribute('aria-pressed', String(catalogRailEnabled));
+  routeFromHash(readHash());
+  button.focus({preventScroll: true});
+}
+
+productGrid.addEventListener('scroll', updateCatalogRail, {passive: true});
+window.addEventListener('resize', updateCatalogRail);
+
+function selectFeaturedProducts(products, slot) {
+  const departments = new Map();
+  for (const product of products) {
+    if (product.demo || product.sold || product._hideFromStore || !product.media_urls?.[0] || !getDiscountPercent(product)) continue;
+    if (!departments.has(product.category)) departments.set(product.category, []);
+    departments.get(product.category).push(product);
+  }
+  const groups = [...departments.values()];
+  if (!groups.length) return [];
+  const start = slot % groups.length;
+  return Array.from({length: Math.min(10, groups.length)}, (_, index) => {
+    const group = groups[(start + index) % groups.length];
+    return group[slot % group.length];
+  });
+}
+
+function refreshFeaturedProducts(now = Date.now()) {
+  const slot = Math.floor(now / FEATURED_INTERVAL);
+  const section = document.getElementById('featuredProducts');
+  if (slot === featuredSlot || section.contains(document.activeElement)) return;
+  const products = selectFeaturedProducts(allProducts, slot);
+  const grid = document.getElementById('featuredGrid');
+  section.hidden = !products.length;
+  bindProductCards(grid, products);
+  grid.innerHTML = products.map(productCardMarkup).join('');
+  grid.scrollLeft = 0;
+  featuredSlot = slot;
+}
+
+function scheduleFeaturedRefresh() {
+  const delay = FEATURED_INTERVAL - Date.now() % FEATURED_INTERVAL;
+  setTimeout(() => {
+    refreshFeaturedProducts();
+    scheduleFeaturedRefresh();
+  }, delay);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshFeaturedProducts();
+});
+document.getElementById('featuredProducts').addEventListener('focusout', () => {
+  requestAnimationFrame(() => refreshFeaturedProducts());
+});
+scheduleFeaturedRefresh();
+
 async function loadProducts() {
   const grid = document.getElementById('productGrid');
   if (grid) grid.innerHTML = '<div style="text-align:center;padding:60px;color:#aaa;font-size:14px">Loading…</div>';
@@ -4262,7 +4457,7 @@ async function loadProducts() {
     const data = [];
     const batchSize = 500;
     for (let offset = 0; ; offset += batchSize) {
-      const res = await fetch(SUPABASE_URL + '/rest/v1/products?order=sort_order.asc,created_at.desc,id.asc&limit=' + batchSize + '&offset=' + offset, {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/products?published=eq.true&order=sort_order.asc,created_at.desc,id.asc&limit=' + batchSize + '&offset=' + offset, {
         headers: { 'apikey': SUPABASE_ANON, 'Authorization': 'Bearer ' + SUPABASE_ANON }
       });
       if (!res.ok) throw new Error('Product fetch failed: ' + res.status);
@@ -4271,14 +4466,15 @@ async function loadProducts() {
       data.push(...batch);
       if (batch.length < batchSize) break;
     }
-    allProducts = data;
+    allProducts = supplementStorefront(data);
     console.log('RHD: Products loaded:', allProducts.length);
   } catch(e) {
-    allProducts = CATALOG_PRODUCTS;
+    allProducts = [...CATALOG_PRODUCTS, ...TOY_PREVIEWS];
     console.error('RHD: Fetch error:', e);
   }
 
-  document.getElementById('catalogNotice').hidden = allProducts !== CATALOG_PRODUCTS;
+  featuredSlot = -1;
+  document.getElementById('catalogNotice').hidden = allProducts.some(product => !product.demo);
   const deals = getHotDeals();
   document.getElementById('promoDealCopy').textContent = deals.some(p => !p.demo)
     ? '50% off selected items'
@@ -4393,8 +4589,9 @@ function openModal(id) {
           <div class="modal-desc" style="white-space:pre-line">${p.description}</div>
         </div>` : ''}
       <div class="modal-divider"></div>
-      ${p.demo ? '<p style="font-size:12px;color:#555">Prices and discounts are illustrative. Ask us to confirm the price and availability.</p>' : ''}
-      ${p.demo ? `<a class="btn-whatsapp" href="https://wa.me/14014402434?text=${encodeURIComponent('Hi! Can you confirm price and availability for ' + p.name + ' (' + p.sku + ')?')}" target="_blank" rel="noopener noreferrer">Ask about availability</a>
+      ${p.demo && !p.externalListing ? '<p style="font-size:12px;color:#555">Prices and discounts are illustrative. Ask us to confirm the price and availability.</p>' : ''}
+      ${p.externalListing ? '<p style="font-size:12px;color:#555">Manufacturer price and availability may change.</p>' : ''}
+      ${p.externalListing ? `<a class="btn-whatsapp" href="${p.source}" target="_blank" rel="noopener noreferrer">View at Melissa &amp; Doug</a>` : p.demo ? `<a class="btn-whatsapp" href="https://wa.me/14014402434?text=${encodeURIComponent('Hi! Can you confirm price and availability for ' + p.name + ' (' + p.sku + ')?')}" target="_blank" rel="noopener noreferrer">Ask about availability</a>
         ${p.source ? `<p style="font-size:12px;color:#555;margin-top:12px">Photo source: ${p.source.startsWith('https://') ? `<a href="${p.source}">Product photo</a>` : p.source === 'dummyjson' ? '<a href="https://dummyjson.com/docs/products">DummyJSON</a>' : p.source === 'levis' ? '<a href="https://commons.wikimedia.org/wiki/File:Levi%27s_501.jpg">Köttbulleledaren via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)' : p.source === 'huawei-p20' ? '<a href="https://commons.wikimedia.org/wiki/File:Huawei_P20_Pro.jpg">Kārlis Dambrāns via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)' : p.source === 'huawei' ? '<a href="https://commons.wikimedia.org/wiki/File:Huawei_P30_Pro.jpg">Wikimedia Commons</a> (CC0)' : '<a href="https://commons.wikimedia.org/wiki/File:Samsung_OLED_TV.jpg">Samsung Belgium via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>)'}.</p>` : `<p style="font-size:12px;color:#555;margin-top:12px">Product name and photo from <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html" target="_blank" rel="noopener noreferrer">Amazon Berkeley Objects</a> © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Titles cleaned for display. Dataset compiled by Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins, and Jitendra Malik.</p>`}` : `<div class="order-title">Place Your Order</div>
       <div class="order-form" id="orderForm">
         <div class="form-row">
@@ -5339,7 +5536,7 @@ function handleSearch(q, page = 0) {
   isHomeView = false;
   activeCategory = 'search';
   updateCatalogView('search', 'Results for "' + query + '"', results.length);
-  renderGrid(results.slice(page * limit, (page + 1) * limit), 'No matches. Try a product name, brand or SKU.');
+  renderCatalog(results, page * limit, (page + 1) * limit, 'No matches. Try a product name, brand or SKU.');
   renderPagination(page, totalPages, 'showSearchPage');
   focusCatalog();
 }
