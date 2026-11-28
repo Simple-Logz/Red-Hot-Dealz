@@ -149,3 +149,27 @@ body { background: #f7f7f7; }
   .promo-rail { grid-auto-columns: 82%; margin-right: calc(-1 * var(--store-gutter)); padding-right: var(--store-gutter); }
   .promo-tile { min-height: 174px; padding-top: 13px; padding-bottom: 13px; }
 }
+
+.catalog-promo {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 142px;
+  padding: 12px clamp(17px, 4vw, 42px);
+  border-radius: 12px;
+  border: 1px solid #eed8d5;
+  background: #fff1f0;
+  color: var(--store-dark);
+  text-align: left;
+}
+.catalog-promo-copy { display: grid; gap: 3px; }
+.catalog-promo-copy strong { font: 800 clamp(23px, 3vw, 38px)/1.05 var(--font-head); letter-spacing: -.045em; }
+.catalog-promo-copy > span { font-size: 13px; }
+.catalog-promo-cta { margin-top: 5px; font-weight: 800; }
+.catalog-promo:hover .catalog-promo-cta, .catalog-promo:focus-visible .catalog-promo-cta { text-decoration: underline; }
+.catalog-promo img { flex: none; width: clamp(72px, 24vw, 160px); height: 112px; object-fit: contain; }
+.catalog-promo-friday { background: #b92622; border-color: #b92622; color: #fff; }
+.catalog-promo-christmas .catalog-promo-cta { color: #a3201a; }
+.catalog-promo-newyear { background: #342221; border-color: #342221; color: #fff; }

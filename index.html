@@ -1057,7 +1057,7 @@
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
-<link rel="stylesheet" href="/storefront.css?v=seasonal">
+<link rel="stylesheet" href="/storefront.css?v=inline-promos">
 </head>
 <body>
 
@@ -3752,6 +3752,7 @@ function showHomeView(page) {
 
   updateCatalogView('all', 'Shop all products', pool.length, currentPage === 0);
   renderGrid(pool.slice(start, start + limit));
+  placeCatalogPromos();
   buildCategoryBar(allProducts);
   renderPagination(currentPage, totalPages, 'showCatalogPage');
 }
@@ -3818,8 +3819,41 @@ function getCatMeta(catId) {
   return { label, icon: '' };
 }
 
+const CATALOG_PROMOS = [
+  { theme: 'friday', title: 'Black Friday', image: '/featured/12022.webp', action: 'showHotDealsView()', cta: 'Browse deals' },
+  { theme: 'christmas', title: 'Christmas gift shop', text: 'Tech worth unwrapping', image: '/featured/12012.webp', action: "filterCategory('technology')", cta: 'Browse gifts' },
+  { theme: 'newyear', title: 'New Year promos', text: 'Fresh finds for your home', image: '/featured/10376.webp', action: "filterCategory('home')", cta: 'Browse home' }
+];
+
+function placeCatalogPromos() {
+  const grid = document.getElementById('productGrid');
+  if (!isHomeView || !grid.clientWidth) return;
+  const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  if (Number(grid.dataset.promoColumns) === columns) return;
+  grid.dataset.promoColumns = columns;
+  grid.querySelectorAll('.catalog-promo').forEach(promo => promo.remove());
+  const cards = grid.querySelectorAll('.product-card');
+  CATALOG_PROMOS.forEach((promo, index) => {
+    const slot = columns * (1 + index * 3);
+    if (slot >= cards.length) return;
+    const text = promo.text || document.getElementById('promoDealCopy').textContent;
+    cards[slot - 1].insertAdjacentHTML('afterend', `
+      <button class="catalog-promo catalog-promo-${promo.theme}" type="button" onclick="${promo.action}">
+        <span class="catalog-promo-copy">
+          <strong>${promo.title}</strong>
+          <span>${text}</span>
+          <span class="catalog-promo-cta">${promo.cta} <span aria-hidden="true">→</span></span>
+        </span>
+        <img src="${promo.image}" alt="" loading="lazy" width="140" height="120">
+      </button>`);
+  });
+}
+
+window.addEventListener('resize', placeCatalogPromos);
+
 function renderGrid(products, emptyMessage = 'There are no products in this department yet.') {
   const grid = document.getElementById('productGrid');
+  delete grid.dataset.promoColumns;
   if (!products.length) {
     grid.innerHTML = `<div class="empty-state">
       <p>${emptyMessage}</p><button class="btn-back" onclick="clearSearch()">Browse all products</button>
