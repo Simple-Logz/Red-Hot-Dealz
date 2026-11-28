@@ -1845,6 +1845,7 @@
 <!-- TOAST -->
 <div class="toast hidden" id="toast"></div>
 
+<script src="/featured/department/catalog.js"></script>
 <script>
 /* ════════════════════════════════════════════════
    CONFIG — Replace these with your Supabase values
@@ -1910,7 +1911,7 @@ function applySampleDiscounts(products) {
   });
 }
 
-const CATALOG_PRODUCTS = applySampleDiscounts([
+const BASE_CATALOG_PRODUCTS = [
   ["kids_clothing", "Kids’ Everyday Blue Crewneck Tee", "https://www.gapfactory.com/webcontent/0061/452/816/cn61452816.jpg", "SAMPLE-KIDS-TEE", 19001, 7, 14, "Blue short-sleeve crewneck tee.", "https://www.gapfactory.com/browse/product.do?pid=7446470510402"],
   ["kids_clothing", "Kids’ Four-Piece Cotton Pajama Set", "https://dw.cartersstorefront.com/dw/image/v2/AAMK_PRD/on/demandware.static/-/Sites-carters_master_catalog/default/dw290d21d2/productimages/3R493510.jpg?bgcolor=F6F6F6&sfrm=png&sw=600", "SAMPLE-KIDS-PJS", 19002, 14, 28, "Two coordinated pairs of snug-fit cotton pajamas.", "https://www.carters.com/p/kid-4-piece-dance-all-night-100-percent-snug-fit-cotton-pajamas/V_3R493510"],
   ["toys", "Brilliant Bear Wooden Stacking Toy", "https://www.manhattantoy.com/cdn/shop/products/y09ydoqdjmgjx8meu9b9.jpg?v=1590504674", "SAMPLE-BEAR-STACKER", 19003, 12, 24, "Wooden bear stacker with colorful magnetic rings.", "https://www.manhattantoy.com/products/brilliant-bear-magnetic-stack-up"],
@@ -3632,7 +3633,38 @@ const CATALOG_PRODUCTS = applySampleDiscounts([
   sku,
   media_urls: [source || imageId.startsWith('/') ? imageId : 'https://m.media-amazon.com/images/I/' + encodeURIComponent(imageId) + '._AC_US750_.jpg'],
   demo: true
-})));
+}));
+
+const CATALOG_PRODUCTS = applySampleDiscounts([
+  ...BASE_CATALOG_PRODUCTS,
+  ...(typeof departmentCatalogRows === 'undefined' ? [] : departmentCatalogRows)
+    .map(([category, name, media_urls, price, source, departments], index) => ({
+      id: -30001 - index,
+      sku: `CAT-${30001 + index}`,
+      name,
+      category,
+      departments,
+      media_urls,
+      price,
+      retail_price: price,
+      source,
+      demo: true,
+      expandedCatalog: true
+    }))
+]);
+
+function spreadCatalogAdditions(products) {
+  const additions = products.filter(product => product.expandedCatalog);
+  if (!additions.length || additions.length === products.length) return products;
+  const existing = products.filter(product => !product.expandedCatalog);
+  let added = 0;
+  let original = 0;
+  // Allocate the same share of new listings to every portion of the result.
+  return products.map((_, index) => {
+    const target = Math.round((index + 1) * additions.length / products.length);
+    return target > added ? additions[added++] : existing[original++];
+  });
+}
 
 /* ════════════════════════════════════════════════
    SUPABASE INIT — loads safely, falls back to demo
@@ -3798,11 +3830,11 @@ function getDepartmentProducts(department, products = allProducts) {
   const hasStock = matches.some(p => !p.sold && (department !== 'kids_clothing' ||
     p.category === 'kids_clothing' || /\b(?:tee|shirt|dress|pajamas?|leggings|hoodie|pants|shorts)\b/i.test(p.name)));
   if (products === CATALOG_PRODUCTS || hasStock ||
-      !['fashion', 'mens', 'womens', 'jewelry', 'home', 'kids', 'kids_clothing', 'toys'].includes(department)) return matches;
+      !['fashion', 'mens', 'womens', 'jewelry', 'home', 'kids', 'kids_clothing', 'toys'].includes(department)) return spreadCatalogAdditions(matches);
   const samples = CATALOG_PRODUCTS.filter(p => department === 'kids_clothing'
     ? p.category === 'kids_clothing'
     : matchesDepartment(p, department));
-  return [...matches, ...samples];
+  return spreadCatalogAdditions([...matches, ...samples]);
 }
 
 function filterCategory(catId, page = 0) {
@@ -3842,7 +3874,7 @@ function showHomeView(page) {
   if (page !== undefined) currentPage = page;
   document.title = 'RedHotDealz | Phones, Tech, Fashion & Home';
 
-  const pool = allProducts.filter(p => !p._hideFromStore && !p.sold);
+  const pool = spreadCatalogAdditions(allProducts.filter(p => !p._hideFromStore && !p.sold));
   const limit = getPageLimit();
   const totalPages = Math.ceil(pool.length / limit);
   currentPage = Math.max(0, Math.min(currentPage, totalPages - 1));
@@ -3905,7 +3937,7 @@ function isHalfPriceDeal(product) {
 function getHotDeals() {
   const liveDeals = allProducts.filter(p => !p.demo && isHalfPriceDeal(p));
   if (liveDeals.length) return liveDeals;
-  return CATALOG_PRODUCTS.filter(isHalfPriceDeal);
+  return spreadCatalogAdditions(CATALOG_PRODUCTS.filter(isHalfPriceDeal));
 }
 
 function showHotDealsView(page = 0) {
