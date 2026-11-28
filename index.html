@@ -1047,7 +1047,7 @@
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
-<link rel="stylesheet" href="/storefront.css?v=department-swipe">
+<link rel="stylesheet" href="/storefront.css?v=department-drag">
 </head>
 <body>
 
@@ -3812,6 +3812,57 @@ for (const [button, direction] of [[departmentBack, -1], [departmentForward, 1]]
   });
   button.addEventListener('blur', () => requestAnimationFrame(updateDepartmentArrows));
 }
+let departmentDrag = null;
+let ignoreDepartmentClick = false;
+
+departmentLinks.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  ignoreDepartmentClick = false;
+  if (departmentLinks.scrollWidth <= departmentLinks.clientWidth) return;
+  departmentDrag = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    startScroll: departmentLinks.scrollLeft,
+    active: false
+  };
+});
+departmentLinks.addEventListener('pointermove', event => {
+  const drag = departmentDrag;
+  if (!drag || drag.id !== event.pointerId) return;
+  const deltaX = event.clientX - drag.x;
+  const deltaY = event.clientY - drag.y;
+  if (!drag.active) {
+    if (Math.abs(deltaY) > 8 && Math.abs(deltaY) >= Math.abs(deltaX)) {
+      departmentDrag = null;
+      return;
+    }
+    if (Math.abs(deltaX) < 8 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+    drag.active = true;
+    ignoreDepartmentClick = true;
+    departmentLinks.setPointerCapture(event.pointerId);
+    departmentLinks.classList.add('is-dragging');
+  }
+  departmentLinks.scrollLeft = drag.startScroll - deltaX;
+});
+function endDepartmentDrag(event) {
+  if (departmentDrag?.id !== event.pointerId) return;
+  departmentDrag = null;
+  departmentLinks.classList.remove('is-dragging');
+}
+departmentLinks.addEventListener('pointerup', endDepartmentDrag);
+departmentLinks.addEventListener('pointercancel', endDepartmentDrag);
+departmentLinks.addEventListener('lostpointercapture', endDepartmentDrag);
+departmentLinks.addEventListener('pointerleave', event => {
+  if (!departmentDrag?.active) endDepartmentDrag(event);
+});
+departmentLinks.addEventListener('click', event => {
+  if (!ignoreDepartmentClick || event.detail === 0) return;
+  ignoreDepartmentClick = false;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
 departmentLinks.addEventListener('scroll', updateDepartmentArrows, { passive: true });
 new ResizeObserver(updateDepartmentArrows).observe(departmentLinks);
 document.fonts.ready.then(updateDepartmentArrows);
