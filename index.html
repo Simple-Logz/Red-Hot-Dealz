@@ -646,8 +646,6 @@
     transition: background .15s;
   }
   .modal-close:hover { background: #cc0000; }
-  .modal-media-wrap { position: relative; width: 100%; }
-  .modal-media { width: 100%; max-height: 320px; object-fit: cover; border-radius: 20px 20px 0 0; background: var(--faint); }
   .modal-body { padding: 24px; }
   .modal-cat-tag {
     display: inline-flex; align-items: center; gap: 5px;
@@ -989,46 +987,38 @@
   .rv-card-price { font-size:12px; font-weight:900; color:#cc0000; margin-top:3px; }
 
   /* ─── PHOTO GALLERY ──────────────────────────────── */
-  .modal-gallery {
-    position:relative; overflow:hidden; border-radius:12px;
-    background:#f4f5f7; margin-bottom:16px;
-  }
+  .modal-gallery { position:relative; background:#f4f5f7; border-radius:20px 20px 0 0; }
   .modal-gallery-track {
-    display:flex; transition:transform .3s cubic-bezier(0.32,0.72,0,1);
+    display:flex; overflow-x:auto; scroll-snap-type:x mandatory;
+    scrollbar-width:none; border-radius:inherit;
   }
-  .modal-gallery-track img, .modal-gallery-track video {
-    flex-shrink:0; width:100%; height:260px; object-fit:cover;
+  .modal-gallery-track::-webkit-scrollbar { display:none; }
+  .gallery-slide {
+    position:relative; display:grid; place-items:center; flex:0 0 100%;
+    height:clamp(240px, 58vw, 380px); scroll-snap-align:start; overflow:hidden;
   }
+  .gallery-slide img, .gallery-slide video { width:100%; height:100%; min-height:0; object-fit:contain; }
+  .gallery-slide img { pointer-events:none; }
+  .gallery-slide.detail img { transform:scale(1.55); }
   .gallery-btn {
     position:absolute; top:50%; transform:translateY(-50%);
-    width:36px; height:36px; border-radius:50%;
-    background:rgba(255,255,255,0.9); border:none; cursor:pointer;
-    font-size:16px; display:flex; align-items:center; justify-content:center;
-    box-shadow:0 2px 8px rgba(0,0,0,0.15); z-index:2;
+    width:44px; height:44px; border-radius:50%; background:white;
+    border:1px solid #e5e7eb; cursor:pointer; color:var(--ink);
+    font-size:24px; box-shadow:0 2px 8px #0002;
   }
   .gallery-btn.prev { left:8px; }
   .gallery-btn.next { right:8px; }
-  .gallery-dots {
-    position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
-    display:flex; gap:5px;
-  }
-  .gallery-dot {
-    width:6px; height:6px; border-radius:50%;
-    background:rgba(255,255,255,0.5); transition:background .2s;
-    cursor:pointer;
-  }
-  .gallery-dot.active { background:white; }
-  .modal-thumbs {
-    display:flex; gap:6px; margin-bottom:12px; overflow-x:auto;
-    scrollbar-width:none;
-  }
-  .modal-thumbs::-webkit-scrollbar { display:none; }
+  .gallery-controls { display:flex; align-items:center; gap:10px; padding:10px 16px; }
+  .modal-thumbs { display:flex; gap:6px; overflow-x:auto; padding:3px; }
   .modal-thumb {
-    flex-shrink:0; width:52px; height:52px; border-radius:6px;
-    object-fit:cover; border:2px solid transparent; cursor:pointer;
-    transition:border-color .15s;
+    flex:0 0 48px; width:48px; height:48px; overflow:hidden; padding:0;
+    border:2px solid #e5e7eb; border-radius:6px; background:#f4f5f7; cursor:pointer;
   }
-  .modal-thumb.active { border-color:#cc0000; }
+  .modal-thumb[aria-current="true"] { border-color:#cc0000; }
+  .modal-thumb img { width:100%; height:100%; object-fit:contain; }
+  .modal-thumb.detail img { transform:scale(1.4); }
+  .gallery-status { margin-left:auto; white-space:nowrap; font-size:12px; color:#555; }
+  .gallery-unavailable { color:#555; font-size:14px; }
 
   /* ─── FOOTER ──────────────────────────────────────────── */
   footer {
@@ -4116,15 +4106,8 @@ function openModal(id) {
   const discount = getDiscountPercent(p);
   const savings = p.retail_price ? (p.retail_price - p.price).toFixed(2) : null;
 
-  const mediaHtml = p.media_urls && p.media_urls.length
-    ? p.media_urls.map(url => url.match(/\.(mp4|mov|webm)$/i)
-        ? `<video src="${url}" controls class="modal-media" style="border-radius:20px 20px 0 0"></video>`
-        : `<img src="${url}" alt="${p.name}" class="modal-media" />`
-      ).join('')
-    : `<div class="modal-media" style="height:200px;display:flex;align-items:center;justify-content:center;font-size:60px;border-radius:20px 20px 0 0">${cat.icon}</div>`;
-
   document.getElementById('modalContent').innerHTML = `
-    <div class="modal-media-wrap">${mediaHtml}</div>
+    <div id="productGallery"></div>
     <div class="modal-body">
       <div class="modal-cat-tag">${cat.label}${p.color ? `&nbsp;·&nbsp;<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600">${p.color}</span>` : ""}</div>
       <div class="modal-name" id="productTitle">${p.name}</div>
@@ -4206,7 +4189,7 @@ function openModal(id) {
 
   // Load reviews inline
   if (!p.demo) loadInlineReviews(id);
-  galleryIndex = 0;
+  renderProductGallery(document.getElementById('productGallery'), p);
   // Load recommendations
   const recoSection = document.getElementById('modalRecoSection');
   if (recoSection) recoSection.innerHTML = renderRecommendations(p);
@@ -4482,6 +4465,24 @@ function removeMedia(idx) {
 /* ════════════════════════════════════════════════
    ADMIN — PUBLISH PRODUCT (simple, bulletproof)
 ═══════════════════════════════════════════════════ */
+async function uploadProductMedia(file) {
+  const extension = file.name.split('.').pop().toLowerCase();
+  const fileName = 'product_' + crypto.randomUUID() + '.' + extension;
+  const storage = SUPABASE_URL + '/storage/v1/object/';
+  const objectPath = 'redhotdealz-media/' + fileName;
+  const result = await fetch(storage + objectPath, {
+    method: 'POST',
+    headers: {
+      'apikey': SUPABASE_ANON,
+      'Authorization': 'Bearer ' + SUPABASE_ANON,
+      'Content-Type': file.type
+    },
+    body: file
+  });
+  if (!result.ok) throw new Error('Media upload failed: ' + file.name);
+  return storage + 'public/' + objectPath;
+}
+
 async function publishProduct() {
   // Collect all field values
   let category = document.getElementById('uploadCategory').value;
@@ -4510,35 +4511,11 @@ async function publishProduct() {
   btn.textContent = 'Uploading photo…';
 
   try {
-    // Step 1: Upload first photo only (keep it simple)
-    const file = mediaFiles[0];
-    const ext = file.name.split('.').pop().toLowerCase();
-    const fileName = 'product_' + Date.now() + '.' + ext;
-
-    const formData = new FormData();
-    formData.append('', file);
-
-    const uploadUrl = SUPABASE_URL + '/storage/v1/object/redhotdealz-media/' + fileName;
-    const uploadRes = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_ANON,
-        'Authorization': 'Bearer ' + SUPABASE_ANON,
-        'x-upsert': 'true',
-        'Content-Type': file.type
-      },
-      body: file
-    });
-
-    if (!uploadRes.ok) {
-      const err = await uploadRes.text();
-      alert('Photo upload failed: ' + err);
-      btn.disabled = false;
-      btn.textContent = 'Publish to Store';
-      return;
+    const photoUrls = [];
+    for (const [index, file] of mediaFiles.entries()) {
+      btn.textContent = `Uploading media ${index + 1} of ${mediaFiles.length}…`;
+      photoUrls.push(await uploadProductMedia(file));
     }
-
-    const photoUrl = SUPABASE_URL + '/storage/v1/object/public/redhotdealz-media/' + fileName;
     btn.textContent = 'Saving product…';
 
     // Step 2: Save product
@@ -4549,7 +4526,7 @@ async function publishProduct() {
       price: price,
       retail_price: retail,
       description: desc,
-      media_urls: [photoUrl],
+      media_urls: photoUrls,
       published: true,
       hot_deal: isHot,
       sold: false
@@ -5377,22 +5354,7 @@ async function saveEditProduct() {
     let finalUrls = [...editCurrentUrls];
     for (let i = 0; i < editNewFiles.length; i++) {
       if (btn) btn.textContent = `Uploading photo ${i+1}…`;
-      const file = editNewFiles[i];
-      const ext = file.name.split('.').pop().toLowerCase();
-      const fileName = 'product_' + Date.now() + '_' + i + '.' + ext;
-      const uploadRes = await fetch(SUPABASE_URL + '/storage/v1/object/redhotdealz-media/' + fileName, {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_ANON,
-          'Authorization': 'Bearer ' + SUPABASE_ANON,
-          'Content-Type': file.type,
-          'x-upsert': 'true'
-        },
-        body: file
-      });
-      if (uploadRes.ok) {
-        finalUrls.push(SUPABASE_URL + '/storage/v1/object/public/redhotdealz-media/' + fileName);
-      }
+      finalUrls.push(await uploadProductMedia(editNewFiles[i]));
     }
 
     if (btn) btn.textContent = 'Saving…';
@@ -5782,25 +5744,146 @@ function shareProduct(slug) {
 /* ════════════════════════════════════════════════
    PHOTO GALLERY
 ═══════════════════════════════════════════════════ */
-let galleryIndex = 0;
+// Additional views from the same product records as the sample listings.
+const sampleGalleryPhotos = {
+  "DJ-78": ["https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/1.webp", "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/2.webp", "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/3.webp"],
+  "DJ-79": ["https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/1.webp", "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/2.webp", "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/3.webp"],
+  "DJ-80": ["https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/1.webp", "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/2.webp", "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/3.webp"],
+  "DJ-81": ["https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/1.webp", "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/2.webp", "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/3.webp"],
+  "DJ-82": ["https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/1.webp", "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/2.webp", "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/3.webp"],
+  "DJ-88": ["https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/1.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/2.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/3.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/4.webp"],
+  "DJ-89": ["https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/1.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/2.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/3.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/4.webp"],
+  "DJ-90": ["https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/1.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/2.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/3.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/4.webp"],
+  "DJ-92": ["https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/1.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/2.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/3.webp", "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/4.webp"],
+  "DJ-121": ["https://cdn.dummyjson.com/product-images/smartphones/iphone-5s/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/iphone-5s/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/iphone-5s/3.webp"],
+  "DJ-122": ["https://cdn.dummyjson.com/product-images/smartphones/iphone-6/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/3.webp"],
+  "DJ-123": ["https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/3.webp"],
+  "DJ-124": ["https://cdn.dummyjson.com/product-images/smartphones/iphone-x/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/3.webp"],
+  "DJ-125": ["https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/3.webp"],
+  "DJ-126": ["https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/3.webp"],
+  "DJ-127": ["https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/3.webp", "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/4.webp"],
+  "DJ-128": ["https://cdn.dummyjson.com/product-images/smartphones/realme-c35/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/3.webp"],
+  "DJ-129": ["https://cdn.dummyjson.com/product-images/smartphones/realme-x/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/realme-x/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/realme-x/3.webp"],
+  "DJ-130": ["https://cdn.dummyjson.com/product-images/smartphones/realme-xt/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/3.webp"],
+  "DJ-131": ["https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/3.webp"],
+  "DJ-132": ["https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/3.webp"],
+  "DJ-133": ["https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/3.webp"],
+  "DJ-134": ["https://cdn.dummyjson.com/product-images/smartphones/vivo-s1/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/vivo-s1/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/vivo-s1/3.webp"],
+  "DJ-135": ["https://cdn.dummyjson.com/product-images/smartphones/vivo-v9/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/vivo-v9/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/vivo-v9/3.webp"],
+  "DJ-136": ["https://cdn.dummyjson.com/product-images/smartphones/vivo-x21/1.webp", "https://cdn.dummyjson.com/product-images/smartphones/vivo-x21/2.webp", "https://cdn.dummyjson.com/product-images/smartphones/vivo-x21/3.webp"],
+  "DJ-186": ["https://cdn.dummyjson.com/product-images/womens-shoes/calvin-klein-heel-shoes/1.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/calvin-klein-heel-shoes/2.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/calvin-klein-heel-shoes/3.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/calvin-klein-heel-shoes/4.webp"],
+  "DJ-187": ["https://cdn.dummyjson.com/product-images/womens-shoes/golden-shoes-woman/1.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/golden-shoes-woman/2.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/golden-shoes-woman/3.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/golden-shoes-woman/4.webp"],
+  "DJ-188": ["https://cdn.dummyjson.com/product-images/womens-shoes/pampi-shoes/1.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/pampi-shoes/2.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/pampi-shoes/3.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/pampi-shoes/4.webp"],
+  "DJ-189": ["https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/1.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/2.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/3.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/4.webp"],
+};
 
-function galleryGo(idx) {
-  galleryIndex = idx;
-  const track = document.getElementById('galleryTrack');
-  if (!track) return;
-  track.style.transform = `translateX(-${idx * 100}%)`;
-  document.querySelectorAll('.gallery-dot').forEach((d,i) => d.classList.toggle('active', i === idx));
-  document.querySelectorAll('.modal-thumb').forEach((t,i) => t.classList.toggle('active', i === idx));
+function getGalleryViews(product) {
+  const catalogPhotos = product.demo && product.source === 'dummyjson' ? sampleGalleryPhotos[product.sku] : null;
+  const urls = catalogPhotos || product.media_urls || [];
+  const views = [...new Set(urls.filter(url => typeof url === 'string' && url.trim()))].map(url => ({
+    url,
+    video: /\.(mp4|mov|webm)(?:[?#]|$)/i.test(url)
+  }));
+  const photos = views.filter(view => !view.video);
+  if (photos.length === 1) views.push({ ...photos[0], detail: true });
+  return views;
 }
 
-function galleryPrev() {
-  const dots = document.querySelectorAll('.gallery-dot');
-  galleryGo(galleryIndex > 0 ? galleryIndex - 1 : dots.length - 1);
-}
+function renderProductGallery(container, product) {
+  const views = getGalleryViews(product);
+  if (!views.length) {
+    container.textContent = 'Product photo unavailable';
+    container.className = 'gallery-slide gallery-unavailable';
+    return;
+  }
 
-function galleryNext() {
-  const dots = document.querySelectorAll('.gallery-dot');
-  galleryGo(galleryIndex < dots.length - 1 ? galleryIndex + 1 : 0);
+  container.innerHTML = `
+    <section class="modal-gallery" aria-label="Product photos">
+      <div class="modal-gallery-track" tabindex="0" aria-label="Swipe or use the arrow keys to browse photos"></div>
+      ${views.length > 1 ? `
+        <button type="button" class="gallery-btn prev" aria-label="Previous view">‹</button>
+        <button type="button" class="gallery-btn next" aria-label="Next view">›</button>` : ''}
+    </section>
+    ${views.length > 1 ? `
+      <div class="gallery-controls">
+        <div class="modal-thumbs" aria-label="Choose a product view"></div>
+        <span class="gallery-status" role="status"></span>
+      </div>` : ''}`;
+
+  const track = container.querySelector('.modal-gallery-track');
+  const thumbnails = container.querySelector('.modal-thumbs');
+  const status = container.querySelector('.gallery-status');
+  const labels = views.map((view, index) => view.detail ? 'Close-up' : view.video ? 'Video' : `Photo ${index + 1}`);
+  let current = 0;
+
+  function select(index) {
+    const slide = track.children[(index + views.length) % views.length];
+    track.scrollTo({
+      left: slide.offsetLeft,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+  }
+
+  function update() {
+    const index = Math.min(views.length - 1, Math.round(track.scrollLeft / (track.clientWidth || 1)));
+    if (index !== current) track.children[current].querySelector('video')?.pause();
+    current = index;
+    if (!thumbnails) return;
+    Array.from(thumbnails.children).forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
+    status.textContent = `${labels[index]} · ${index + 1} / ${views.length}`;
+  }
+
+  views.forEach((view, index) => {
+    const slide = document.createElement('div');
+    slide.className = view.detail ? 'gallery-slide detail' : 'gallery-slide';
+    const media = document.createElement(view.video ? 'video' : 'img');
+    if (view.video) {
+      media.controls = true;
+      media.playsInline = true;
+      media.preload = 'none';
+      media.setAttribute('aria-label', product.name + ' – video');
+    } else {
+      media.alt = product.name + ' – ' + labels[index];
+      media.loading = index === 0 ? 'eager' : 'lazy';
+    }
+    media.addEventListener('error', () => {
+      slide.classList.remove('detail');
+      slide.classList.add('gallery-unavailable');
+      slide.textContent = 'This view is unavailable';
+    });
+    media.src = view.url;
+    slide.append(media);
+    track.append(slide);
+
+    if (!thumbnails) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = view.detail ? 'modal-thumb detail' : 'modal-thumb';
+    button.setAttribute('aria-label', 'Show ' + labels[index]);
+    if (view.video) {
+      button.textContent = '▶';
+    } else {
+      const thumb = document.createElement('img');
+      thumb.alt = '';
+      thumb.loading = 'lazy';
+      thumb.addEventListener('error', () => { button.textContent = String(index + 1); });
+      thumb.src = view.url;
+      button.append(thumb);
+    }
+    button.addEventListener('click', () => select(index));
+    thumbnails.append(button);
+  });
+
+  if (!thumbnails) return;
+  container.querySelector('.prev').addEventListener('click', () => select(current - 1));
+  container.querySelector('.next').addEventListener('click', () => select(current + 1));
+  track.addEventListener('scroll', update, { passive: true });
+  track.addEventListener('keydown', event => {
+    if (event.target !== track || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    select(current + (event.key === 'ArrowRight' ? 1 : -1));
+  });
+  update();
 }
 
 /* ════════════════════════════════════════════════
