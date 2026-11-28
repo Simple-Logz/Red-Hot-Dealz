@@ -1047,7 +1047,7 @@
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
-<link rel="stylesheet" href="/storefront.css?v=promo-polish">
+<link rel="stylesheet" href="/storefront.css?v=department-swipe">
 </head>
 <body>
 
@@ -1140,8 +1140,8 @@
   </div>
 
 
-  <div class="department-bar" aria-label="Shop by department">
-    <div class="department-links">
+  <div class="department-bar" role="navigation" aria-label="Shop by department">
+    <div class="department-links" id="departmentLinks">
       <button type="button" data-department="hot" onclick="showHotDealsView(0)">Hot deals</button>
       <button type="button" data-department="all" onclick="filterCategory('all')">All products</button>
       <button type="button" data-department="phones" onclick="filterCategory('phones')">Phones</button>
@@ -1156,6 +1156,8 @@
       <button type="button" data-department="home" onclick="filterCategory('home')">Home</button>
       <button type="button" data-department="beauty" onclick="filterCategory('beauty')">Beauty</button>
     </div>
+    <button type="button" class="department-scroll department-scroll-back" aria-label="Scroll categories left" aria-controls="departmentLinks" hidden>‹</button>
+    <button type="button" class="department-scroll department-scroll-forward" aria-label="Scroll categories right" aria-controls="departmentLinks" hidden>›</button>
   </div>
   </div><!-- /sticky-header -->
 
@@ -3787,6 +3789,33 @@ function focusCatalog() {
   document.getElementById('sectionTitle').focus({ preventScroll: true });
   document.getElementById('catalog').scrollIntoView({ block: 'start' });
 }
+
+const departmentLinks = document.getElementById('departmentLinks');
+const departmentBack = document.querySelector('.department-scroll-back');
+const departmentForward = document.querySelector('.department-scroll-forward');
+
+function updateDepartmentArrows() {
+  const maxScroll = departmentLinks.scrollWidth - departmentLinks.clientWidth;
+  const canScrollBack = departmentLinks.scrollLeft > 1;
+  const canScrollForward = departmentLinks.scrollLeft < maxScroll - 1;
+  departmentBack.hidden = !canScrollBack && document.activeElement !== departmentBack;
+  departmentForward.hidden = !canScrollForward && document.activeElement !== departmentForward;
+  departmentBack.setAttribute('aria-disabled', String(!canScrollBack));
+  departmentForward.setAttribute('aria-disabled', String(!canScrollForward));
+}
+
+for (const [button, direction] of [[departmentBack, -1], [departmentForward, 1]]) {
+  button.addEventListener('click', () => {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    departmentLinks.scrollBy({ left: direction * departmentLinks.clientWidth * 0.7, behavior });
+  });
+  button.addEventListener('blur', () => requestAnimationFrame(updateDepartmentArrows));
+}
+departmentLinks.addEventListener('scroll', updateDepartmentArrows, { passive: true });
+new ResizeObserver(updateDepartmentArrows).observe(departmentLinks);
+document.fonts.ready.then(updateDepartmentArrows);
+updateDepartmentArrows();
 
 function updateCatalogView(department, title, count, showHero = false) {
   document.getElementById('homeCampaigns').hidden = !showHero;
