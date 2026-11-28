@@ -3792,7 +3792,9 @@ function updatePromoControls() {
 
 window.addEventListener('resize', updatePromoControls);
 
+let pagingInProgress = false;
 function focusCatalog() {
+  if (pagingInProgress) return;
   document.getElementById('sectionTitle').focus({ preventScroll: true });
   document.getElementById('catalog').scrollIntoView({ block: 'start' });
 }
@@ -4053,7 +4055,9 @@ function showCategoryPage(page) {
 let currentPage = 0;
 
 function getPageLimit() {
-  return 32;
+  const grid = document.getElementById('productGrid');
+  const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length);
+  return columns * Math.ceil(40 / columns);
 }
 
 function showHomeView(page) {
@@ -4082,6 +4086,15 @@ function showCatalogPage(page) {
   focusCatalog();
 }
 
+function navigateCatalogPage(handler, page) {
+  const y = window.scrollY;
+  pagingInProgress = true;
+  try { handler(page); } finally { pagingInProgress = false; }
+  requestAnimationFrame(() => {
+    window.scrollTo({top: Math.min(y, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)), behavior: 'instant'});
+    document.querySelector('#paginationWrap .page-btn.active')?.focus({preventScroll:true});
+  });
+}
 function renderPagination(current, total, goToPage = 'showHomeView') {
   const wrap = document.getElementById('paginationWrap');
   if (!wrap) return;
@@ -4091,17 +4104,17 @@ function renderPagination(current, total, goToPage = 'showHomeView') {
   wrap.style.display = 'flex';
 
   let btns = '';
-  btns += `<button class="page-btn" onclick="${goToPage}(${current - 1})" ${current === 0 ? 'disabled' : ''}>← Prev</button>`;
+  btns += `<button class="page-btn" onclick="navigateCatalogPage(${goToPage}, ${current - 1})" ${current === 0 ? 'disabled' : ''}>← Prev</button>`;
 
   for (let i = 0; i < total; i++) {
     if (total > 7 && i !== 0 && i !== total - 1 && Math.abs(i - current) > 1) {
       if (i === current - 2 || i === current + 2) btns += '<span class="page-dots">…</span>';
       continue;
     }
-    btns += `<button class="page-btn ${i === current ? 'active' : ''}" ${i === current ? 'aria-current="page"' : ''} onclick="${goToPage}(${i})">${i + 1}</button>`;
+    btns += `<button class="page-btn ${i === current ? 'active' : ''}" ${i === current ? 'aria-current="page"' : ''} onclick="navigateCatalogPage(${goToPage}, ${i})">${i + 1}</button>`;
   }
 
-  btns += `<button class="page-btn" onclick="${goToPage}(${current + 1})" ${current >= total - 1 ? 'disabled' : ''}>Next →</button>`;
+  btns += `<button class="page-btn" onclick="navigateCatalogPage(${goToPage}, ${current + 1})" ${current >= total - 1 ? 'disabled' : ''}>Next →</button>`;
 
   if (current === total - 1) btns += '<span class="paging-end">Last page</span>';
   wrap.innerHTML = btns;
@@ -4177,7 +4190,7 @@ function placeCatalogPromos() {
     if (slot >= cards.length) return;
     const text = promo.text || document.getElementById('promoDealCopy').textContent;
     cards[slot - 1].insertAdjacentHTML('afterend', `
-      <button class="catalog-promo catalog-promo-${promo.theme}" type="button" onclick="${promo.action}">
+      <button class="catalog-promo catalog-promo-${promo.theme}" type="button" style="grid-column:1 / -1" onclick="${promo.action}">
         <span class="catalog-promo-copy">
           <span class="promo-date">${promo.date}</span>
           <strong>${promo.title}</strong>
@@ -4246,21 +4259,20 @@ async function loadProducts() {
 
   try {
     console.log('RHD: Starting fetch...');
-    const res = await fetch(SUPABASE_URL + '/rest/v1/products?order=sort_order.asc,created_at.desc', {
-      headers: {
-        'apikey': SUPABASE_ANON,
-        'Authorization': 'Bearer ' + SUPABASE_ANON
-      }
-    });
-    console.log('RHD: Fetch done, status:', res.status);
-    if (res.ok) {
-      const data = await res.json();
-      allProducts = Array.isArray(data) ? data : CATALOG_PRODUCTS;
-      console.log('RHD: Products loaded:', allProducts.length);
-    } else {
-      allProducts = CATALOG_PRODUCTS;
-      console.error('RHD: Supabase error:', res.status);
+    const data = [];
+    const batchSize = 500;
+    for (let offset = 0; ; offset += batchSize) {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/products?order=sort_order.asc,created_at.desc,id.asc&limit=' + batchSize + '&offset=' + offset, {
+        headers: { 'apikey': SUPABASE_ANON, 'Authorization': 'Bearer ' + SUPABASE_ANON }
+      });
+      if (!res.ok) throw new Error('Product fetch failed: ' + res.status);
+      const batch = await res.json();
+      if (!Array.isArray(batch)) throw new Error('Invalid product response');
+      data.push(...batch);
+      if (batch.length < batchSize) break;
     }
+    allProducts = data;
+    console.log('RHD: Products loaded:', allProducts.length);
   } catch(e) {
     allProducts = CATALOG_PRODUCTS;
     console.error('RHD: Fetch error:', e);
