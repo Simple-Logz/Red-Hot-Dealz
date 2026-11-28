@@ -31,6 +31,9 @@ body { background: #faf8f5; }
 .department-links { display: flex; gap: clamp(15px, 2.7vw, 38px); max-width: 1520px; margin: auto; padding: 0 var(--store-gutter); overflow-x: auto; overflow-y: hidden; overscroll-behavior-inline: contain; touch-action: pan-y pinch-zoom; user-select: none; scrollbar-width: thin; scroll-padding-inline: var(--store-gutter); }
 .department-links button { flex: none; padding: 12px 1px 10px; color: var(--store-dark); border-bottom: 2px solid transparent; font-size: 13px; font-weight: 700; }
 .department-links button:hover, .department-links [aria-current] { color: var(--store-red); border-bottom-color: var(--store-red); }
+@media (any-pointer: fine) {
+  .department-links, .department-links button { cursor: grab; }
+}
 .department-links.is-dragging, .department-links.is-dragging button { cursor: grabbing; }
 .department-links button:focus-visible { outline-offset: -3px; }
 .department-scroll {

@@ -1047,7 +1047,7 @@
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
-<link rel="stylesheet" href="/storefront.css?v=department-auto">
+<link rel="stylesheet" href="/storefront.css?v=department-drag">
 </head>
 <body>
 
@@ -3815,16 +3815,21 @@ for (const [button, direction] of [[departmentBack, -1], [departmentForward, 1]]
 }
 let departmentDrag = null;
 let ignoreDepartmentClick = false;
+let departmentGlide = null;
 
 departmentLinks.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
   ignoreDepartmentClick = false;
+  departmentGlide = null;
   if (departmentLinks.scrollWidth <= departmentLinks.clientWidth) return;
   departmentDrag = {
     id: event.pointerId,
     x: event.clientX,
     y: event.clientY,
     startScroll: departmentLinks.scrollLeft,
+    lastX: event.clientX,
+    lastTime: event.timeStamp,
+    velocity: 0,
     active: false
   };
 });
@@ -3838,18 +3843,37 @@ departmentLinks.addEventListener('pointermove', event => {
       departmentDrag = null;
       return;
     }
-    if (Math.abs(deltaX) < 8 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+    if (Math.abs(deltaX) < 5 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
     drag.active = true;
     ignoreDepartmentClick = true;
     departmentLinks.setPointerCapture(event.pointerId);
     departmentLinks.classList.add('is-dragging');
   }
-  departmentLinks.scrollLeft = drag.startScroll - deltaX;
+  const elapsed = event.timeStamp - drag.lastTime;
+  if (elapsed > 0) {
+    const velocity = (drag.lastX - event.clientX) / elapsed;
+    drag.velocity = Math.max(-1.5, Math.min(1.5, velocity));
+    drag.lastX = event.clientX;
+    drag.lastTime = event.timeStamp;
+  }
+  const limit = departmentLinks.scrollWidth - departmentLinks.clientWidth;
+  const next = drag.startScroll - deltaX;
+  const position = Math.max(0, Math.min(limit, next));
+  departmentLinks.scrollLeft = position;
+  // Rebase at the edge so reversing direction moves the row immediately.
+  if (position !== next) drag.startScroll = position + deltaX;
 });
 function endDepartmentDrag(event) {
-  if (departmentDrag?.id !== event.pointerId) return;
+  const drag = departmentDrag;
+  if (drag?.id !== event.pointerId) return;
   departmentDrag = null;
   departmentLinks.classList.remove('is-dragging');
+  if (!drag.active) return;
+  delayDepartmentAuto();
+  if (event.type === 'pointerup' && !departmentReducedMotion.matches &&
+      event.timeStamp - drag.lastTime < 80 && Math.abs(drag.velocity) > 0.04) {
+    departmentGlide = { position: departmentLinks.scrollLeft, velocity: drag.velocity };
+  }
 }
 departmentLinks.addEventListener('pointerup', endDepartmentDrag);
 departmentLinks.addEventListener('pointercancel', endDepartmentDrag);
@@ -3889,13 +3913,29 @@ departmentToggle.addEventListener('click', () => {
 });
 departmentReducedMotion.addEventListener('change', event => {
   departmentAutoPaused = event.matches;
+  departmentGlide = null;
   updateDepartmentToggle();
 });
 departmentBar.addEventListener('pointerenter', event => { departmentHover = event.pointerType === 'mouse'; });
 departmentBar.addEventListener('pointerleave', () => { departmentHover = false; });
-departmentBar.addEventListener('pointerdown', delayDepartmentAuto);
+function interruptDepartmentGlide() {
+  departmentGlide = null;
+  delayDepartmentAuto();
+}
+departmentBar.addEventListener('pointerdown', interruptDepartmentGlide);
 departmentBar.addEventListener('pointerup', delayDepartmentAuto);
-departmentLinks.addEventListener('wheel', delayDepartmentAuto, { passive: true });
+departmentLinks.addEventListener('wheel', interruptDepartmentGlide, { passive: true });
+
+function glideDepartments(elapsed, limit) {
+  const glide = departmentGlide;
+  const decay = Math.exp(-elapsed / 145);
+  glide.position += glide.velocity * 145 * (1 - decay);
+  glide.velocity *= decay;
+  departmentLinks.scrollLeft = Math.max(0, Math.min(limit, glide.position));
+  if (glide.position <= 0 || glide.position >= limit || Math.abs(glide.velocity) < 0.025) {
+    departmentGlide = null;
+  }
+}
 
 function autoScrollDepartments(now) {
   const elapsed = departmentLastFrame === null ? 0 : Math.min(now - departmentLastFrame, 40);
@@ -3903,7 +3943,9 @@ function autoScrollDepartments(now) {
   const focus = document.activeElement;
   const keyboardFocus = departmentBar.contains(focus) && focus.matches(':focus-visible');
   const limit = departmentLinks.scrollWidth - departmentLinks.clientWidth;
-  if (!departmentAutoPaused && !departmentHover && !departmentDrag && !keyboardFocus &&
+  if (departmentGlide) {
+    glideDepartments(elapsed, limit);
+  } else if (!departmentAutoPaused && !departmentHover && !departmentDrag && !keyboardFocus &&
       !document.hidden && now >= departmentResumeAt && limit > 1) {
     if (departmentLinks.scrollLeft >= limit - 1) {
       departmentLinks.scrollLeft = 0;
