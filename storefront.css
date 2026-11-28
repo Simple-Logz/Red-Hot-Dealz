@@ -27,7 +27,7 @@ body { background: #faf8f5; }
 .store-search input { color: var(--store-dark); }
 .store-search input::-webkit-search-cancel-button { display: none; }
 .store-search-submit { display: flex; align-items: center; gap: 7px; padding: 0 clamp(11px, 2vw, 22px); background: var(--store-red); }
-.department-bar { position: relative; border-top: 1px solid #f0ece8; }
+.department-bar { position: relative; max-width: 1050px; margin-inline: auto; padding-inline-end: 44px; border-top: 1px solid #f0ece8; }
 .department-links { display: flex; gap: clamp(15px, 2.7vw, 38px); max-width: 1520px; margin: auto; padding: 0 var(--store-gutter); overflow-x: auto; overflow-y: hidden; overscroll-behavior-inline: contain; touch-action: pan-y pinch-zoom; user-select: none; scrollbar-width: thin; scroll-padding-inline: var(--store-gutter); }
 .department-links button { flex: none; padding: 12px 1px 10px; color: var(--store-dark); border-bottom: 2px solid transparent; font-size: 13px; font-weight: 700; }
 .department-links button:hover, .department-links [aria-current] { color: var(--store-red); border-bottom-color: var(--store-red); }
@@ -40,7 +40,8 @@ body { background: #faf8f5; }
 .department-scroll:focus-visible { outline-offset: -3px; }
 .department-scroll[aria-disabled="true"] { color: var(--mid); cursor: default; }
 .department-scroll-back { inset-inline-start: 0; box-shadow: 5px 0 8px #fff; }
-.department-scroll-forward { inset-inline-end: 0; box-shadow: -5px 0 8px #fff; }
+.department-scroll-forward { inset-inline-end: 44px; box-shadow: -5px 0 8px #fff; }
+.department-scroll-toggle { inset-inline-end: 0; border-inline-start: 1px solid var(--store-line); font-size: 16px; }
 
 .store-hero {
   max-width: 1404px; margin: 26px var(--store-gutter) 0;

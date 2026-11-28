@@ -1047,7 +1047,7 @@
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
-<link rel="stylesheet" href="/storefront.css?v=department-drag">
+<link rel="stylesheet" href="/storefront.css?v=department-auto">
 </head>
 <body>
 
@@ -1158,6 +1158,7 @@
     </div>
     <button type="button" class="department-scroll department-scroll-back" aria-label="Scroll categories left" aria-controls="departmentLinks" hidden>‹</button>
     <button type="button" class="department-scroll department-scroll-forward" aria-label="Scroll categories right" aria-controls="departmentLinks" hidden>›</button>
+    <button type="button" class="department-scroll department-scroll-toggle" aria-label="Pause category scrolling" aria-controls="departmentLinks">Ⅱ</button>
   </div>
   </div><!-- /sticky-header -->
 
@@ -3862,6 +3863,66 @@ departmentLinks.addEventListener('click', event => {
   event.preventDefault();
   event.stopPropagation();
 }, true);
+
+const departmentBar = departmentLinks.parentElement;
+const departmentToggle = departmentBar.querySelector('.department-scroll-toggle');
+const departmentReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let departmentAutoPaused = departmentReducedMotion.matches;
+let departmentHover = false;
+let departmentResumeAt = performance.now() + 650;
+let departmentLastFrame = null;
+let departmentTravel = 0;
+
+function updateDepartmentToggle() {
+  departmentToggle.textContent = departmentAutoPaused ? '▶' : 'Ⅱ';
+  departmentToggle.setAttribute('aria-label', departmentAutoPaused ? 'Play category scrolling' : 'Pause category scrolling');
+}
+
+function delayDepartmentAuto() {
+  departmentResumeAt = performance.now() + 2100;
+}
+
+departmentToggle.addEventListener('click', () => {
+  departmentAutoPaused = !departmentAutoPaused;
+  if (!departmentAutoPaused) departmentResumeAt = performance.now();
+  updateDepartmentToggle();
+});
+departmentReducedMotion.addEventListener('change', event => {
+  departmentAutoPaused = event.matches;
+  updateDepartmentToggle();
+});
+departmentBar.addEventListener('pointerenter', event => { departmentHover = event.pointerType === 'mouse'; });
+departmentBar.addEventListener('pointerleave', () => { departmentHover = false; });
+departmentBar.addEventListener('pointerdown', delayDepartmentAuto);
+departmentBar.addEventListener('pointerup', delayDepartmentAuto);
+departmentLinks.addEventListener('wheel', delayDepartmentAuto, { passive: true });
+
+function autoScrollDepartments(now) {
+  const elapsed = departmentLastFrame === null ? 0 : Math.min(now - departmentLastFrame, 40);
+  departmentLastFrame = now;
+  const focus = document.activeElement;
+  const keyboardFocus = departmentBar.contains(focus) && focus.matches(':focus-visible');
+  const limit = departmentLinks.scrollWidth - departmentLinks.clientWidth;
+  if (!departmentAutoPaused && !departmentHover && !departmentDrag && !keyboardFocus &&
+      !document.hidden && now >= departmentResumeAt && limit > 1) {
+    if (departmentLinks.scrollLeft >= limit - 1) {
+      departmentLinks.scrollLeft = 0;
+      departmentResumeAt = now + 650;
+      departmentTravel = 0;
+    } else {
+      departmentTravel += elapsed * 0.04;
+      const pixels = Math.floor(departmentTravel);
+      departmentTravel -= pixels;
+      if (pixels) {
+        departmentLinks.scrollLeft += pixels;
+        if (departmentLinks.scrollLeft >= limit - 1) departmentResumeAt = now + 850;
+      }
+    }
+  }
+  requestAnimationFrame(autoScrollDepartments);
+}
+updateDepartmentToggle();
+requestAnimationFrame(autoScrollDepartments);
 
 departmentLinks.addEventListener('scroll', updateDepartmentArrows, { passive: true });
 new ResizeObserver(updateDepartmentArrows).observe(departmentLinks);
