@@ -1057,7 +1057,7 @@
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
-<link rel="stylesheet" href="/storefront.css?v=inline-promos">
+<link rel="stylesheet" href="/storefront.css?v=promo-polish">
 </head>
 <body>
 
@@ -1152,13 +1152,19 @@
 
   <div class="department-bar" aria-label="Shop by department">
     <div class="department-links">
+      <button type="button" data-department="hot" onclick="showHotDealsView(0)">Hot deals</button>
       <button type="button" data-department="all" onclick="filterCategory('all')">All products</button>
       <button type="button" data-department="phones" onclick="filterCategory('phones')">Phones</button>
       <button type="button" data-department="technology" onclick="filterCategory('technology')">Laptops &amp; TVs</button>
-      <button type="button" data-department="fashion" onclick="filterCategory('fashion')">Shoes &amp; clothing</button>
+      <button type="button" data-department="fashion" onclick="filterCategory('fashion')">Fashion</button>
+      <button type="button" data-department="mens" onclick="filterCategory('mens')">Men</button>
+      <button type="button" data-department="womens" onclick="filterCategory('womens')">Women</button>
+      <button type="button" data-department="jewelry" onclick="filterCategory('jewelry')">Jewelry</button>
+      <button type="button" data-department="kids" onclick="filterCategory('kids')">Kids</button>
+      <button type="button" data-department="kids_clothing" onclick="filterCategory('kids_clothing')">Kids’ fashion</button>
+      <button type="button" data-department="toys" onclick="filterCategory('toys')">Toys</button>
       <button type="button" data-department="home" onclick="filterCategory('home')">Home</button>
       <button type="button" data-department="beauty" onclick="filterCategory('beauty')">Beauty</button>
-      <button type="button" data-department="hot" onclick="showHotDealsView(0)">Hot deals</button>
     </div>
   </div>
   </div><!-- /sticky-header -->
@@ -1189,7 +1195,7 @@
         <button class="promo-tile promo-friday" type="button" onclick="showHotDealsView()">
           <span class="promo-date">November 27</span>
           <strong>Black Friday</strong>
-          <span id="promoDealCopy">Up to 50% off · Offer preview</span>
+          <span id="promoDealCopy">Browse current offers</span>
           <span class="promo-cta">Browse deals <span aria-hidden="true">→</span></span>
           <img src="/featured/12022.webp" alt="" loading="lazy">
         </button>
@@ -1870,6 +1876,11 @@ const CATEGORIES = [
   { id: 'health', label: 'Health', icon: '' },
   { id: 'luxury', label: 'Luxury', icon: '' },
   { id: 'fashion', label: 'Fashion', icon: '' },
+  { id: 'mens', label: 'Men', icon: '' },
+  { id: 'womens', label: 'Women', icon: '' },
+  { id: 'jewelry', label: 'Jewelry', icon: '' },
+  { id: 'kids_clothing', label: 'Kids’ fashion', icon: '' },
+  { id: 'toys', label: 'Toys', icon: '' },
   { id: 'home', label: 'Home', icon: '' },
   { id: 'beauty', label: 'Beauty', icon: '' },
   { id: 'sports', label: 'Sports', icon: '' },
@@ -1880,9 +1891,42 @@ const CATEGORIES = [
 /* ════════════════════════════════════════════════
    DEMO PRODUCTS (shown when Supabase not configured)
 ═══════════════════════════════════════════════════ */
-const CATALOG_PRODUCTS = [
-  ["technology", "Apple MacBook Pro 14 Inch Space Grey", "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/thumbnail.webp", "DJ-78", 12001, 1999.99, 0, "The MacBook Pro 14 Inch in Space Grey is a powerful and sleek laptop, featuring Apple's M1 Pro chip for exceptional performance and a stunning Retina display.", "dummyjson"],
-  ["fashion", "Nike Air Jordan 1 Red And Black", "/featured/12006.webp", "DJ-88", 12006, 149.99, 0, "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.", "dummyjson"],
+function canBeHalfPrice(product) {
+  return !['technology', 'phones'].includes(product.category) &&
+    !/\b(?:tv|televisions?|smartphones?|laptops?)\b/i.test(product.name || '');
+}
+
+function applySampleDiscounts(products) {
+  const referenceCents = product => Math.round(Math.max(product.retail_price, product.price) * 100);
+  const ranked = [...products].sort((a, b) => referenceCents(b) - referenceCents(a) || a.id - b.id);
+  const premium = new Set(ranked.slice(0, Math.ceil(products.length / 10)));
+  const featured = new Set([-19001, -19002, -19003, -19004]);
+  // Stable selection keeps the same prices across visits while spreading deals across departments.
+  const mix = product => Math.imul(-product.id, 2654435761) >>> 0;
+  const eligible = products.filter(product => !premium.has(product) && canBeHalfPrice(product));
+  eligible.sort((a, b) => Number(featured.has(b.id)) - Number(featured.has(a.id)) || mix(a) - mix(b));
+  const halfPrice = new Set(eligible.slice(0, Math.floor(products.length / 10)));
+
+  return products.map(product => {
+    let regular = referenceCents(product);
+    const half = halfPrice.has(product);
+    const percent = half ? 50 : 10 + mix(product) % (premium.has(product) ? 16 : 40);
+    if (half && regular % 2) regular += 1;
+    return {
+      ...product,
+      retail_price: regular / 100,
+      price: Math.ceil(regular * (100 - percent) / 100) / 100
+    };
+  });
+}
+
+const CATALOG_PRODUCTS = applySampleDiscounts([
+  ["kids_clothing", "Kids’ Everyday Blue Crewneck Tee", "https://www.gapfactory.com/webcontent/0061/452/816/cn61452816.jpg", "SAMPLE-KIDS-TEE", 19001, 7, 14, "Blue short-sleeve crewneck tee.", "https://www.gapfactory.com/browse/product.do?pid=7446470510402"],
+  ["kids_clothing", "Kids’ Four-Piece Cotton Pajama Set", "https://dw.cartersstorefront.com/dw/image/v2/AAMK_PRD/on/demandware.static/-/Sites-carters_master_catalog/default/dw290d21d2/productimages/3R493510.jpg?bgcolor=F6F6F6&sfrm=png&sw=600", "SAMPLE-KIDS-PJS", 19002, 14, 28, "Two coordinated pairs of snug-fit cotton pajamas.", "https://www.carters.com/p/kid-4-piece-dance-all-night-100-percent-snug-fit-cotton-pajamas/V_3R493510"],
+  ["toys", "Brilliant Bear Wooden Stacking Toy", "https://www.manhattantoy.com/cdn/shop/products/y09ydoqdjmgjx8meu9b9.jpg?v=1590504674", "SAMPLE-BEAR-STACKER", 19003, 12, 24, "Wooden bear stacker with colorful magnetic rings.", "https://www.manhattantoy.com/products/brilliant-bear-magnetic-stack-up"],
+  ["toys", "Teddy Wooden Building Blocks", "https://media.royaldesign.co.uk/6/jabadabado-building-blocks-teddy-13", "SAMPLE-TEDDY-BLOCKS", 19004, 16, 32, "Wooden building blocks in pastel shapes with a teddy figure.", "https://royaldesign.co.uk/building-blocks-teddy"],
+  ["technology", "Apple MacBook Pro 14 Inch Space Grey", "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/thumbnail.webp", "DJ-78", 12001, 1799.99, 1999.99, "The MacBook Pro 14 Inch in Space Grey is a powerful and sleek laptop, featuring Apple's M1 Pro chip for exceptional performance and a stunning Retina display.", "dummyjson"],
+  ["fashion", "Nike Air Jordan 1 Red And Black", "/featured/12006.webp", "DJ-88", 12006, 119.99, 149.99, "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.", "dummyjson"],
   ["phones", "iPhone 5s", "/featured/12010.webp", "DJ-121", 12010, 199.99, 0, "The iPhone 5s is a classic smartphone known for its compact design and advanced features during its release. While it's an older model, it still provides a reliable user experience.", "dummyjson"],
   ["technology", "Samsung OLED TV", "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Samsung_OLED_TV.jpg/250px-Samsung_OLED_TV.jpg", "TV-SAMSUNG-OLED", 12031, 599.99, 0, "Samsung OLED television with a slim black bezel. Ask for the exact model, screen size and availability.", "samsungtv"],
   ["technology", "Asus Zenbook Pro Dual Screen Laptop", "/featured/12002.webp", "DJ-79", 12002, 1799.99, 0, "The Asus Zenbook Pro Dual Screen Laptop is a high-performance device with dual screens, providing productivity and versatility for creative professionals.", "dummyjson"],
@@ -1960,7 +2004,7 @@ const CATALOG_PRODUCTS = [
   ["fashion", "Solefit Men's Blue Running Shoes-7 UK (40 EU) (SLFT-1119)", "71RNMzdpuYL", "B07YF8XXMH", 12106, 49.99, 0, "Upper Material : Lightweight mesh (Delivers complete breathability). Sole : Injection Moulded EVA.", ""],
   ["fashion", "Amazon Brand - The Fix Love Mini Top Handle Crossbody Bag, Navy", "91zCDbtMe2L", "B06XPFNLVC", 10116, 51.0, 0, "Single-handle bag in faux leather featuring layered flap with suede accents and expanding gusset side panels. Adjustable cross-body strap with dog-leash hardware."],
   ["fashion", "Amazon Brand - Symbol Men's Black/ Brown PU Formal Shoes - 7 UK (AZ-SY-419)", "71BgGyy1WiL", "B07VTD6F65", 12259, 49.99, 0, "Product Type: Men's Formal Shoes. Closure Type: Lace-Up.", ""],
-  ["kids", "Amazon Brand – Rivet Electroplated Ceramic Vintage Camera Figurine Decorative Home Decor - 3.5 x 6.5 Inch, Silver", "819o4UFSfwL", "B078JF8588", 10534, 33.0, 0, "3.5″D x 6.5″W x 3.75″H. For decorative use only."],
+  ["home", "Amazon Brand – Rivet Electroplated Ceramic Vintage Camera Figurine Decorative Home Decor - 3.5 x 6.5 Inch, Silver", "819o4UFSfwL", "B078JF8588", 10534, 33.0, 0, "3.5″D x 6.5″W x 3.75″H. For decorative use only."],
   ["fashion", "Amazon Brand - find. Men's Leather Cleated Patent Chelsea Boots", "71FJoARWQaL", "B07DX8B1YS", 12151, 49.99, 0, "Amazon Brand - find. Men's Leather Cleated Patent Chelsea Boots. See the photo for the color and configuration shown.", ""],
   ["beauty", "365 Everyday Value, Shower Gel, Herbal Mint, 16 fl oz", "717c+3EP41L", "B074M9BZPS", 10991, 18.0, 0, "What you put on your body does make a difference. Our maximum moisture body lotions are specially designed to be effective and delightful while also being gentle on you and on our world. Gently cleanses and revitalizes with argain oil, coconut oil and aloe vera, leaving skin soft and smooth."],
   ["fashion", "Amazon Brand - Inkast Denim Co. Men's Olive/Blue Sneakers-11 UK (45 EU) (12 US) (AZ-IK-007)", "81CwOD0BbhL", "B07VTCMYJL", 12078, 49.99, 0, "Closure Type: Lace-Up.", ""],
@@ -1990,7 +2034,7 @@ const CATALOG_PRODUCTS = [
   ["fashion", "206 Collective Women's Braylon Open-Toe Espadrille Wedge-Low Sandal, red silk, 6 B US", "71Q09EcghJL", "B078FHD2VS", 12109, 49.99, 0, "Braylon Open-Toe Espadrille Wedge - Low. Braylon Open-Toe Espadrille Wedge - Low.", ""],
   ["health", "365 Everyday Value, Kids' Foaming Wash Grape Scent, 10 Fl Oz", "51E2xnFe-sL", "B074MH1W91", 10028, 18.4, 23, "Brought to you by Whole Foods Market. Hypoallergenic for sensitive skin."],
   ["fashion", "Amazon Brand - Symbol Men's White Sneakers-11 UK/India (45 EU)(AZ-YS-203 A)", "81qyTeZ0CAL", "B07BDYD4SQ", 12136, 49.99, 0, "Product Type: Men's Sneakers. Closure Type: Lace-Up.", ""],
-  ["luxury", "Rhodium Plated Sterling Silver Crystal ″Love″ Pendant Necklace, 16″ +2″", "716bYwrSEnL", "B082MD7KLJ", 10401, 55.2, 69, "This rhodium plated sterling silver pendant features CZ stones arranged to spell the word ″love″."],
+  ["luxury", "Rhodium Plated Sterling Silver Crystal ″Love″ Pendant Necklace, 16″ +2″", "716bYwrSEnL", "B082MD7KLJ", 10401, 20, 40, "This rhodium plated sterling silver pendant features CZ stones arranged to spell the word ″love″."],
   ["fashion", "Amazon Brand - Symbol Men's Black Leather Formal Shoes - 10 UK (AZ-OM-62A)", "81Igm5K0K2L", "B075YX4H4N", 12191, 49.99, 0, "Outer Material: Leather. Product Type: Men's Formal Shoes.", ""],
   ["home", "Amazon Brand – Stone and Beam Modern Indoor Remote Control Ceiling Fan With Integrated LED Light - 52 x 52 x 8.94 Inches, Brushed Nickel", "717c7M1SJ-L", "B07HK3YLG9", 10898, 39.0, 65, "This beautiful ceiling fan features a brushed nickel finish on a steel dome, housing a disk of light surrounded by 4 espresso-finished wooden blades to complete the modern motif. Brushed nickel steel housing with 4 espresso blades."],
   ["fashion", "RED WAGON Peep, Girls’ Boots Brown 9 UK Child (26.5 EU)", "81DiuwSExSL", "B072KWRQS3", 12229, 49.99, 0, "Fun bear-inspired embellishment.", ""],
@@ -2510,7 +2554,7 @@ const CATALOG_PRODUCTS = [
   ["home", "AmazonCommercial 75 Watt Equivalent, 15000 Hours, Dimmable, 800 Lumens, Energy Star Compliant, E26 Base, PAR30 Short Neck LED Light Bulb - Pack of 6, Soft White", "61VEpIEluxL", "B084CDHR3W", 10290, 11.2, 16, "Soft white light: creates a warm, welcoming atmosphere in any room. Instant brightness: provides 800 lumens of light immediately, with no waiting time to warm up to full brightness."],
   ["technology", "AmazonBasics Bullet/Chisel Reversible Tip Chalk Markers, Bright Colors, Bold Point", "81ANTrCmA9L", "B07S9G3VGF", 10298, 31.5, 45, "Use of this product by children should be supervised by an adult. Wash hands immediately after use."],
   ["home", "Amazon Brand – Rivet Abstract Pattern Throw Pillow Cover - 20 x 20 Inch, Grey", "B1I9jpGtavS", "B07C8WCWWK", 10337, 48.8, 61, "Pillow cover features hidden bottom zipper. 20″L x 20″W, Pillow cover dimensions are measured from seam to seam when cover is laid flat."],
-  ["kids", "AmazonBasics Putty Slime 4″ Tin, Liquid Glass Color, 3.2oz", "71llUHSICtL", "B07ZDPY37J", 10515, 27.0, 0, "Transparent: the see-through putty slime’s liquid glass color offers a unique twist on classic color. Versatile: stretch it, twist it, pop it, pull it apart, bounce it, shape it, smoosh it, roll it, and do it all over again."],
+  ["toys", "AmazonBasics Putty Slime 4″ Tin, Liquid Glass Color, 3.2oz", "71llUHSICtL", "B07ZDPY37J", 10515, 9, 18, "Transparent: the see-through putty slime’s liquid glass color offers a unique twist on classic color. Versatile: stretch it, twist it, pop it, pull it apart, bounce it, shape it, smoosh it, roll it, and do it all over again."],
   ["home", "Amazon Brand – Stone and Beam Modern Oval Pattern Decorative Stoneware Vase, 11.1 Inch Height, Off-White", "81+W2qyPa7L", "B075HR7KY9", 11192, 34.2, 57, "Neutral color, modern patterns, classic shape blend in any style room. 100% stoneware. Reactive glazing makes each piece one of a kind."],
   ["health", "Amazon Brand - Solimo Multi Action Antiseptic Rinse, Alcohol Free, Fresh Mint, 1 Liter (Pack of 4) and Solimo Tall Kitchen Drawstring Trash Bags, 13 Gallon, 120 Count", "61xG04WcGDL", "B083VB3R3Y", 10170, 17.6, 22, "Product 1: Four 1-litter bottle of multi action antiseptic mouth rinse. Product 1: Alcohol free."],
   ["home", "Amazon Brand – Rivet Contemporary Round Floating Iron 4 Shelf Wall Unit - 29.72″ W, Natural Wood and Silver", "715OHC3tZxL", "B07HSGPG2D", 11247, 29.4, 49, "29.72″H x 29.72″W x 6.7″D. 85% rubberwood; 15% iron."],
@@ -2912,7 +2956,7 @@ const CATALOG_PRODUCTS = [
   ["home", "Amazon Brand – Rivet Modern Corner Floating Triangle 5 Shelf Wall Unit Decor - 36 Inch, Natural Wood and Gold", "71ZtDzSohFL", "B07HSLQY2F", 11326, 34.3, 49, "36.02″H x 22.05″W x 15.75″D. 90% rubberwood; 10% fir."],
   ["beauty", "A2Z Beauty Collection", "81epBYuLzXL", "B07W5TFP8Y", 11107, 19.0, 0, "A2Z Beauty Collection. Check the product photo for the finish and configuration shown."],
   ["home", "Rivet Modern Metal Shelf, 36″W, Black", "71MLhh+ZNwL", "B07B8PXMQT", 11224, 65.0, 0, "36″ W x 2″ H x 3.63″ D. Made of black painted iron."],
-  ["kids", "Amazon Brand – Rivet Mid Century Modern Polyresin Stag Head Figurine Home Decor - 12.5 Inch, White", "715k6ikONUL", "B07B8PXMTK", 10505, 31.0, 0, "7.25″ W x 12.5″ H x 8.45″ D. A handsome display item for a tabletop or mantel."],
+  ["home", "Amazon Brand – Rivet Mid Century Modern Polyresin Stag Head Figurine Home Decor - 12.5 Inch, White", "715k6ikONUL", "B07B8PXMTK", 10505, 31.0, 0, "7.25″ W x 12.5″ H x 8.45″ D. A handsome display item for a tabletop or mantel."],
   ["beauty", "365 Everyday Value, Kids' Foaming Wash Melon Mango Scent, 10 Fl Oz", "518AbUHA4zL", "B074MGKHJD", 10971, 15.2, 19, "Brought to you by Whole Foods Market. Hypoallergenic for sensitive skin."],
   ["health", "WHOLE FOODS MARKET Nourishing Mask Gift Set, 1 EA", "81dZcqjjp6L", "B07HS8L5QL", 10415, 13.3, 19, "This sampler set includes three sheet masks that help soothe, nourish and clarify skin in as little as 15 minutes. Just place on face, sit back, relax and experience glowing, healthy-looking skin. Hypoallergenic and dermatologist tested."],
   ["beauty", "WHOLE FOODS MARKET Tri Mill Soap Cuc Lime, 8 OZ", "91NMTxp0yYL", "B074H6GRXN", 11123, 20.0, 0, "Brought to you by Whole Foods Market."],
@@ -3561,7 +3605,7 @@ const CATALOG_PRODUCTS = [
   sku,
   media_urls: [source || imageId.startsWith('/') ? imageId : 'https://m.media-amazon.com/images/I/' + encodeURIComponent(imageId) + '._AC_US750_.jpg'],
   demo: true
-}));
+})));
 
 /* ════════════════════════════════════════════════
    SUPABASE INIT — loads safely, falls back to demo
@@ -3636,10 +3680,7 @@ function closeContact() { closeMenu(); }
 function buildCategoryBar(products) {
   const list = document.getElementById('catMenuList');
   if (!list) return;
-  const counts = {};
-  products.filter(p => !p.sold).forEach(p => {
-    if (p.category) counts[p.category] = (counts[p.category] || 0) + 1;
-  });
+  const categoryIds = new Set(products.filter(p => !p.sold).map(p => p.category).filter(Boolean));
 
   const allItem = `<button class="menu-cat-item ${activeCategory === 'all' ? 'active' : ''}" onclick="filterCategory('all');closeMenu()">
     All Products
@@ -3648,13 +3689,13 @@ function buildCategoryBar(products) {
   // Standard categories that have products
   const standardIds = CATEGORIES.map(c => c.id);
   const standardItems = CATEGORIES
-    .filter(c => counts[c.id] > 0)
+    .filter(c => getDepartmentProducts(c.id, products).some(p => !p.sold))
     .map(c => `<button class="menu-cat-item ${activeCategory === c.id ? 'active' : ''}" onclick="filterCategory('${c.id}');closeMenu()">
       ${c.label}
     </button>`).join('');
 
   // Custom categories — anything not in the standard list
-  const customItems = Object.keys(counts)
+  const customItems = [...categoryIds]
     .filter(id => !standardIds.includes(id) && id !== 'other' && id !== 'all')
     .map(id => {
       const label = id.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -3706,13 +3747,43 @@ function resetSearchField() {
   document.getElementById('searchClear').hidden = true;
 }
 
+function matchesDepartment(product, department) {
+  if (product.category === department) return true;
+
+  const name = product.name || '';
+  const kidsFashion = product.category === 'kids_clothing' ||
+    (product.category === 'fashion' && /\b(?:boys|girls|kids|toddler|little kid)\b/i.test(name));
+  if (department === 'kids') return kidsFashion || product.category === 'toys';
+  if (department === 'kids_clothing') return kidsFashion;
+  if (department === 'fashion') return ['mens', 'womens', 'kids_clothing'].includes(product.category);
+  if (department === 'jewelry') {
+    return product.category === 'luxury' && /\b(?:necklace|earrings?|bracelet|pendant|ring|jewelry)\b/i.test(name);
+  }
+  if (product.category !== 'fashion' || kidsFashion) return false;
+  if (department === 'mens') return /\bmen(?:['’]s|s)?\b/i.test(name);
+  if (department === 'womens') return /\bwom[ae]n(?:['’]s|s)?\b/i.test(name);
+  return false;
+}
+
+function getDepartmentProducts(department, products = allProducts) {
+  const matches = products.filter(p => !p._hideFromStore && matchesDepartment(p, department));
+  const hasStock = matches.some(p => !p.sold && (department !== 'kids_clothing' ||
+    p.category === 'kids_clothing' || /\b(?:tee|shirt|dress|pajamas?|leggings|hoodie|pants|shorts)\b/i.test(p.name)));
+  if (products === CATALOG_PRODUCTS || hasStock ||
+      !['fashion', 'mens', 'womens', 'jewelry', 'home', 'kids', 'kids_clothing', 'toys'].includes(department)) return matches;
+  const samples = CATALOG_PRODUCTS.filter(p => department === 'kids_clothing'
+    ? p.category === 'kids_clothing'
+    : matchesDepartment(p, department));
+  return [...matches, ...samples];
+}
+
 function filterCategory(catId, page = 0) {
   if (catId === 'all') { showHomeView(0); focusCatalog(); return; }
   resetSearchField();
   activeCategory = catId;
   isHomeView = false;
   const title = getCatMeta(catId).label;
-  const filtered = allProducts.filter(p => !p._hideFromStore && p.category === catId);
+  const filtered = getDepartmentProducts(catId);
   const limit = getPageLimit();
   const totalPages = Math.ceil(filtered.length / limit);
   page = Math.max(0, Math.min(page, totalPages - 1));
@@ -3788,21 +3859,40 @@ function renderPagination(current, total, goToPage = 'showHomeView') {
 }
 
 
+function getDiscountPercent(product) {
+  const price = Number(product.price);
+  const regularPrice = Number(product.retail_price);
+  if (product.sold || !Number.isFinite(price) || !Number.isFinite(regularPrice) ||
+      price <= 0 || regularPrice <= price) return 0;
+  return Math.min(99, Math.round((1 - price / regularPrice) * 100));
+}
+
+function isHalfPriceDeal(product) {
+  const price = Math.round(Number(product.price) * 100);
+  const regular = Math.round(Number(product.retail_price) * 100);
+  return !product.sold && !product._hideFromStore && price > 0 && price * 2 === regular &&
+    canBeHalfPrice(product);
+}
+
+function getHotDeals() {
+  const liveDeals = allProducts.filter(p => !p.demo && isHalfPriceDeal(p));
+  if (liveDeals.length) return liveDeals;
+  return CATALOG_PRODUCTS.filter(isHalfPriceDeal);
+}
+
 function showHotDealsView(page = 0) {
   resetSearchField();
   activeCategory = 'hot';
   isHomeView = false;
-  const hotDeals = allProducts.filter(p =>
-    !p.sold && !p._hideFromStore && (p.hot_deal || (p.demo && Number(p.retail_price) >= Number(p.price) * 2))
-  );
+  const hotDeals = getHotDeals();
   const limit = getPageLimit();
   const totalPages = Math.ceil(hotDeals.length / limit);
   page = Math.max(0, Math.min(page, totalPages - 1));
   setURL('hot-deals' + (page ? '/' + page : ''));
   document.title = 'Hot deals | RedHotDealz';
 
-  updateCatalogView('hot', 'Hot deals', hotDeals.length);
-  renderGrid(hotDeals.slice(page * limit, (page + 1) * limit));
+  updateCatalogView('hot', 'Hot deals · 50% off', hotDeals.length);
+  renderGrid(hotDeals.slice(page * limit, (page + 1) * limit), 'No half-price offers right now.');
   buildCategoryBar(allProducts);
   renderPagination(page, totalPages, 'showHotDealsView');
   focusCatalog();
@@ -3820,9 +3910,9 @@ function getCatMeta(catId) {
 }
 
 const CATALOG_PROMOS = [
-  { theme: 'friday', title: 'Black Friday', image: '/featured/12022.webp', action: 'showHotDealsView()', cta: 'Browse deals' },
-  { theme: 'christmas', title: 'Christmas gift shop', text: 'Tech worth unwrapping', image: '/featured/12012.webp', action: "filterCategory('technology')", cta: 'Browse gifts' },
-  { theme: 'newyear', title: 'New Year promos', text: 'Fresh finds for your home', image: '/featured/10376.webp', action: "filterCategory('home')", cta: 'Browse home' }
+  { theme: 'friday', date: 'November 27', title: 'Black Friday', image: '/featured/12022.webp', action: 'showHotDealsView()', cta: 'Browse deals' },
+  { theme: 'christmas', date: 'December 25', title: 'Christmas gift shop', text: 'Tech worth unwrapping', image: '/featured/12012.webp', action: "filterCategory('technology')", cta: 'Browse gifts' },
+  { theme: 'newyear', date: 'January 1', title: 'New Year promos', text: 'Fresh finds for your home', image: '/featured/10376.webp', action: "filterCategory('home')", cta: 'Browse home' }
 ];
 
 function placeCatalogPromos() {
@@ -3840,6 +3930,7 @@ function placeCatalogPromos() {
     cards[slot - 1].insertAdjacentHTML('afterend', `
       <button class="catalog-promo catalog-promo-${promo.theme}" type="button" onclick="${promo.action}">
         <span class="catalog-promo-copy">
+          <span class="promo-date">${promo.date}</span>
           <strong>${promo.title}</strong>
           <span>${text}</span>
           <span class="catalog-promo-cta">${promo.cta} <span aria-hidden="true">→</span></span>
@@ -3861,9 +3952,15 @@ function renderGrid(products, emptyMessage = 'There are no products in this depa
     return;
   }
 
-  grid.innerHTML = products.map(p => {
+  grid.onclick = event => {
+    if (event.target.closest('.btn-add-cart')) return;
+    const card = event.target.closest('[data-product-index]');
+    if (card) openModal(products[Number(card.dataset.productIndex)].id);
+  };
+
+  grid.innerHTML = products.map((p, index) => {
     const cat = getCatMeta(p.category);
-    const discount = !p.demo && p.retail_price > p.price ? Math.round((1 - p.price / p.retail_price) * 100) : 0;
+    const discount = getDiscountPercent(p);
     const mediaEl = p.media_urls && p.media_urls[0]
       ? (p.media_urls[0].match(/\.(mp4|mov|webm)$/i)
           ? `<video src="${p.media_urls[0]}" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
@@ -3871,7 +3968,7 @@ function renderGrid(products, emptyMessage = 'There are no products in this depa
       : `<div class="card-placeholder"></div>`;
 
     const soldStamp = p.sold ? `<div class="sold-stamp">Sold</div>` : '';
-    return `<article class="product-card ${p.sold ? 'sold' : ''}" onclick="${p.sold ? '' : `openModal(${p.id})`}">
+    return `<article class="product-card ${p.sold ? 'sold' : ''}" ${p.sold ? '' : `data-product-index="${index}"`}>
       ${discount && !p.sold ? `<div class="card-badge">${discount}% off</div>` : ''}
       <div class="card-media" style="position:relative">
         ${mediaEl}
@@ -3885,7 +3982,7 @@ function renderGrid(products, emptyMessage = 'There are no products in this depa
           ${discount ? `<div class="card-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         </div>
         ${p.demo ? '<p class="sample-price">Sample listing</p>' : ''}
-        ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View details</button>` : `<button class="card-cta" onclick="event.stopPropagation();openModal(${p.id})">View details</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
+        ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button type="button" class="card-cta">View details</button>` : `<button type="button" class="card-cta">View details</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
       </div>
     </article>`;
   }).join('');
@@ -3921,11 +4018,10 @@ async function loadProducts() {
   }
 
   document.getElementById('catalogNotice').hidden = allProducts !== CATALOG_PRODUCTS;
-  const confirmedOffer = allProducts.some(p => p.hot_deal && !p.sold && !p.demo && p.retail_price > 0 &&
-    Math.round((1 - p.price / p.retail_price) * 100) === 50);
-  document.getElementById('promoDealCopy').textContent = confirmedOffer
-    ? 'Up to 50% off selected items'
-    : 'Up to 50% off · Offer preview';
+  const deals = getHotDeals();
+  document.getElementById('promoDealCopy').textContent = deals.some(p => !p.demo)
+    ? '50% off selected items'
+    : 'Preview half-price offers';
   // Hide products sold more than 24h ago from store (stays in admin)
   const now24 = new Date();
   allProducts.forEach(p => {
@@ -3991,7 +4087,7 @@ async function loadProducts() {
 let productOpenedFromCatalog = false;
 
 function openModal(id) {
-  const p = allProducts.find(x => x.id === id);
+  const p = allProducts.find(x => x.id === id) || CATALOG_PRODUCTS.find(x => x.id === id);
   if (!p) return;
   if (!readHash().startsWith('product/')) productOpenedFromCatalog = true;
   setURL('product/' + toSlug(p.name));
@@ -4017,7 +4113,7 @@ function openModal(id) {
     }
   } catch(e) {}
   const cat = getCatMeta(p.category);
-  const discount = !p.demo && p.retail_price > p.price ? Math.round((1 - p.price / p.retail_price) * 100) : 0;
+  const discount = getDiscountPercent(p);
   const savings = p.retail_price ? (p.retail_price - p.price).toFixed(2) : null;
 
   const mediaHtml = p.media_urls && p.media_urls.length
@@ -4045,7 +4141,7 @@ function openModal(id) {
       <div class="modal-divider"></div>
       ${p.demo ? '<p style="font-size:12px;color:#555">Prices and discounts are illustrative. Ask us to confirm the price and availability.</p>' : ''}
       ${p.demo ? `<a class="btn-whatsapp" href="https://wa.me/14014402434?text=${encodeURIComponent('Hi! Can you confirm price and availability for ' + p.name + ' (' + p.sku + ')?')}" target="_blank" rel="noopener noreferrer">Ask about availability</a>
-        ${p.source ? `<p style="font-size:12px;color:#555;margin-top:12px">Photo source: ${p.source === 'dummyjson' ? '<a href="https://dummyjson.com/docs/products">DummyJSON</a>' : p.source === 'levis' ? '<a href="https://commons.wikimedia.org/wiki/File:Levi%27s_501.jpg">Köttbulleledaren via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)' : p.source === 'huawei-p20' ? '<a href="https://commons.wikimedia.org/wiki/File:Huawei_P20_Pro.jpg">Kārlis Dambrāns via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)' : p.source === 'huawei' ? '<a href="https://commons.wikimedia.org/wiki/File:Huawei_P30_Pro.jpg">Wikimedia Commons</a> (CC0)' : '<a href="https://commons.wikimedia.org/wiki/File:Samsung_OLED_TV.jpg">Samsung Belgium via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>)'}.</p>` : `<p style="font-size:12px;color:#555;margin-top:12px">Product name and photo from <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html" target="_blank" rel="noopener noreferrer">Amazon Berkeley Objects</a> © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Titles cleaned for display. Dataset compiled by Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins, and Jitendra Malik.</p>`}` : `<div class="order-title">Place Your Order</div>
+        ${p.source ? `<p style="font-size:12px;color:#555;margin-top:12px">Photo source: ${p.source.startsWith('https://') ? `<a href="${p.source}">Product photo</a>` : p.source === 'dummyjson' ? '<a href="https://dummyjson.com/docs/products">DummyJSON</a>' : p.source === 'levis' ? '<a href="https://commons.wikimedia.org/wiki/File:Levi%27s_501.jpg">Köttbulleledaren via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)' : p.source === 'huawei-p20' ? '<a href="https://commons.wikimedia.org/wiki/File:Huawei_P20_Pro.jpg">Kārlis Dambrāns via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)' : p.source === 'huawei' ? '<a href="https://commons.wikimedia.org/wiki/File:Huawei_P30_Pro.jpg">Wikimedia Commons</a> (CC0)' : '<a href="https://commons.wikimedia.org/wiki/File:Samsung_OLED_TV.jpg">Samsung Belgium via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>)'}.</p>` : `<p style="font-size:12px;color:#555;margin-top:12px">Product name and photo from <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html" target="_blank" rel="noopener noreferrer">Amazon Berkeley Objects</a> © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Titles cleaned for display. Dataset compiled by Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins, and Jitendra Malik.</p>`}` : `<div class="order-title">Place Your Order</div>
       <div class="order-form" id="orderForm">
         <div class="form-row">
           <div class="form-field"><label>Full Name</label><input type="text" id="oName" placeholder="Your name" /></div>
@@ -4102,7 +4198,10 @@ function openModal(id) {
       `}
     </div>`;
 
-  document.getElementById('productModal').classList.remove('hidden');
+  const modal = document.getElementById('productModal');
+  modal.classList.remove('hidden');
+  modal.querySelector('.modal').scrollTop = 0;
+  modal.querySelector('.modal-close').focus();
   document.body.style.overflow = 'hidden';
 
   // Load reviews inline
@@ -5642,13 +5741,12 @@ function renderRecommendations(product) {
           const img = p.media_urls && p.media_urls[0]
             ? `<img src="${p.media_urls[0]}" style="width:100%;height:80px;object-fit:cover;border-radius:8px 8px 0 0" loading="lazy">`
             : `<div style="height:80px;background:#f4f5f7;border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:center;font-size:24px">📦</div>`;
-          const discount = p.retail_price && p.retail_price > p.price
-            ? Math.round((1 - p.price / p.retail_price) * 100) : 0;
+          const discount = getDiscountPercent(p);
           return `<div onclick="closeModal();setTimeout(()=>openModal(${p.id}),150)"
             style="border:1.5px solid #f0f0f0;border-radius:10px;overflow:hidden;cursor:pointer;transition:box-shadow .15s;background:white"
             onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,0.1)'"
             onmouseout="this.style.boxShadow='none'">
-            <div style="position:relative">${img}${discount ? `<div style="position:absolute;top:6px;left:6px;background:#cc0000;color:white;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px">-${discount}%</div>` : ''}</div>
+            <div style="position:relative">${img}${discount && !p.demo ? `<div style="position:absolute;top:6px;left:6px;background:#cc0000;color:white;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px">-${discount}%</div>` : ''}</div>
             <div style="padding:8px">
               <div style="font-size:11px;color:#888;margin-bottom:2px;text-transform:uppercase;letter-spacing:.5px">${(p.category||'').replace(/_/g,' ')}</div>
               <div style="font-size:12px;font-weight:700;color:#111;line-height:1.3;margin-bottom:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${p.name}</div>
@@ -5666,7 +5764,7 @@ function shareProduct(slug) {
   if (!p) return;
   const price = Number(p.price).toFixed(2);
   const retail = p.retail_price ? Number(p.retail_price).toFixed(2) : null;
-  const discount = retail ? Math.round((1 - p.price / p.retail_price) * 100) : 0;
+  const discount = p.demo ? 0 : getDiscountPercent(p);
   const shareUrl = 'https://redhotdealz.com/api/og?p=' + slug;
   const caption = '🔥 ' + p.name + '\n\n' +
     (discount ? 'Was $' + retail + ' → Now $' + price + ' (' + discount + '% OFF)\n\n' : 'Only $' + price + '\n\n') +
@@ -5975,7 +6073,7 @@ function routeFromHash(hash) {
     catch { showHomeView(0); }
   } else if (hash.startsWith('product/')) {
     const slug = hash.replace('product/', '');
-    const p = allProducts.find(x => toSlug(x.name) === slug);
+    const p = allProducts.find(x => toSlug(x.name) === slug) || CATALOG_PRODUCTS.find(x => toSlug(x.name) === slug);
     if (p) openModal(p.id);
     else showHomeView();
   } else if (hash.startsWith('search/')) {
