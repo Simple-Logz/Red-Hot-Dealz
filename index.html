@@ -1316,13 +1316,14 @@
     </div>
     <div class="cart-footer">
       <div class="cart-subtotal">
-        <span class="cart-subtotal-label">Total</span>
+        <span class="cart-subtotal-label">Subtotal</span>
         <span class="cart-subtotal-amount" id="cartTotal">$0.00</span>
       </div>
-      <button class="btn-checkout" id="checkoutBtn" onclick="handleCheckout()">
+      <button class="btn-checkout" id="checkoutBtn" onclick="handleCheckout()" disabled>
         Pay with Stripe
       </button>
-      <div class="cart-note">Secure payment powered by Stripe</div>
+      <div class="cart-note">Shipping is shown at Stripe checkout.</div>
+      <div id="cartNotice" class="cart-note" role="status"></div>
     </div>
   </div>
 </div>
@@ -4461,7 +4462,7 @@ function productCardMarkup(p, index) {
           <div class="card-price">${p.externalListing ? (sourceUrl ? `<a class="manufacturer-link" href="${sourceUrl}" target="_blank" rel="noopener noreferrer">See manufacturer <span aria-hidden="true">↗</span></a>` : 'Manufacturer site unavailable') : `$${Number(p.price).toFixed(2)}`}</div>
           ${discount ? `<div class="card-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         </div>
-        ${p.demo ? '<p class="sample-price">' + (p.externalListing ? 'Manufacturer listing' : 'Sample listing') + '</p>' : ''}
+        ${p.demo ? '<p class="sample-price">' + (p.externalListing ? 'Shop on the manufacturer’s site' : 'Catalog preview') + '</p>' : ''}
         ${p.sold ? `<div style="font-size:12px;color:#999;margin-top:8px;font-weight:600">This item has been sold</div>` : p.demo ? `<button type="button" class="card-cta">View details</button>` : `<button type="button" class="card-cta">View details</button><button class="btn-add-cart" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>`}
       </div>
     </article>`;
@@ -4585,6 +4586,7 @@ async function loadProducts() {
   const grid = document.getElementById('productGrid');
   if (grid) grid.innerHTML = '<div style="text-align:center;padding:60px;color:#aaa;font-size:14px">Loading…</div>';
 
+  let catalogAvailable = false;
   try {
     console.log('RHD: Starting fetch...');
     const data = [];
@@ -4600,6 +4602,7 @@ async function loadProducts() {
       if (batch.length < batchSize) break;
     }
     allProducts = supplementStorefront(data);
+    catalogAvailable = true;
     console.log('RHD: Products loaded:', allProducts.length);
   } catch(e) {
     allProducts = [...CATALOG_PRODUCTS, ...MANUFACTURER_LISTINGS];
@@ -4624,6 +4627,8 @@ async function loadProducts() {
       p._hideFromStore = false;
     }
   });
+
+  if (catalogAvailable) restoreCart();
 
   if (window.pendingHash) {
     routeFromHash(window.pendingHash);
@@ -5510,29 +5515,50 @@ function showToast(msg, type = '') {
 /* ════════════════════════════════════════════════
    CART STATE & FUNCTIONS
 ═══════════════════════════════════════════════════ */
-let cart = []; // { id, name, price, qty, image }
+let cart = [];
+let checkingOut = false;
+const CART_STORAGE_KEY = 'rhd_cart_v1';
+
+function cartItem(product, qty) {
+  const price = Number(product.price);
+  if (product.demo || product.sold || !Number.isFinite(price) || price <= 0) return null;
+  const stock = product.stock == null ? 1 : Number(product.stock);
+  if (!Number.isSafeInteger(stock) || stock < 1 || !Number.isSafeInteger(qty) || qty < 1) return null;
+  return {id: product.id, name: product.name, price, qty: Math.min(qty, stock), stock,
+    weight: product.weight || 'under1', image: product.media_urls?.[0] || null};
+}
+
+function restoreCart() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || 'null'); } catch {}
+  if (!Array.isArray(saved)) return;
+  const byId = new Map(allProducts.map(product => [product.id, product]));
+  cart = saved.flatMap(({id, qty}) => {
+    const product = byId.get(id);
+    const item = product && cartItem(product, qty);
+    return item ? [item] : [];
+  });
+  updateCartUI();
+  renderCartItems();
+}
 
 function addToCart(productId) {
   const p = allProducts.find(x => x.id === productId);
-  if (!p || p.sold || p.demo) return;
+  if (checkingOut || !p) return;
   const existing = cart.find(x => x.id === productId);
-  if (existing) {
-    existing.qty += 1;
-  } else {
-    cart.push({
-      id: p.id,
-      name: p.name,
-      price: p.price,
-      qty: 1,
-      weight: p.weight || 'under1',
-      image: p.media_urls && p.media_urls[0] ? p.media_urls[0] : null
-    });
+  const item = cartItem(p, (existing?.qty || 0) + 1);
+  if (!item || (existing && item.qty <= existing.qty)) {
+    showToast('No more units are available for this item.', 'error');
+    return;
   }
+  if (existing) Object.assign(existing, item);
+  else cart.push(item);
   updateCartUI();
   showToast(`"${p.name}" added to cart`, 'success');
 }
 
 function removeFromCart(productId) {
+  if (checkingOut) return;
   cart = cart.filter(x => x.id !== productId);
   updateCartUI();
   renderCartItems();
@@ -5540,7 +5566,7 @@ function removeFromCart(productId) {
 
 function changeQty(productId, delta) {
   const item = cart.find(x => x.id === productId);
-  if (!item) return;
+  if (!item || checkingOut || item.qty + delta > item.stock) return;
   item.qty += delta;
   if (item.qty <= 0) { removeFromCart(productId); return; }
   updateCartUI();
@@ -5548,6 +5574,9 @@ function changeQty(productId, delta) {
 }
 
 function updateCartUI() {
+  document.getElementById('checkoutBtn').disabled = checkingOut || !cart.length;
+  try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart.map(({id, qty}) => ({id, qty})))); } catch {}
+
   const total = cart.reduce((sum, x) => sum + x.qty, 0);
   const countEl = document.getElementById('cartCount');
   countEl.textContent = total;
@@ -5571,12 +5600,12 @@ function renderCartItems() {
         <div class="cart-item-name">${item.name}</div>
         <div class="cart-item-price">$${Number(item.price).toFixed(2)}</div>
         <div class="cart-item-qty">
-          <button class="qty-btn" onclick="changeQty(${item.id}, -1)">−</button>
+          <button class="qty-btn" aria-label="Decrease quantity" onclick="changeQty(${item.id}, -1)">−</button>
           <span class="qty-num">${item.qty}</span>
-          <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+          <button class="qty-btn" aria-label="Increase quantity" ${item.qty >= item.stock ? 'disabled' : ''} onclick="changeQty(${item.id}, 1)">+</button>
         </div>
       </div>
-      <button class="cart-remove" onclick="removeFromCart(${item.id})">✕</button>
+      <button class="cart-remove" aria-label="Remove item" onclick="removeFromCart(${item.id})">✕</button>
     </div>
   `).join('');
 }
@@ -5602,11 +5631,37 @@ function handleCartOverlayClick(e) {
 async function handleCheckout() {
   if (!cart.length) { showToast('Your cart is empty.', 'error'); return; }
 
+  if (checkingOut) return;
+  checkingOut = true;
+  const notice = document.getElementById('cartNotice');
+  notice.textContent = '';
   const btn = document.getElementById('checkoutBtn');
   btn.disabled = true;
   btn.textContent = 'Processing...';
 
   try {
+    const ids = cart.map(item => item.id).join(',');
+    const quote = await fetch(`${SUPABASE_URL}/rest/v1/products?published=eq.true&id=in.(${ids})&select=id,name,price,stock,sold,weight,media_urls`, {
+      headers: {apikey: SUPABASE_ANON, Authorization: 'Bearer ' + SUPABASE_ANON},
+      cache: 'no-store'
+    });
+    if (!quote.ok) throw new Error('Unable to refresh cart');
+    const products = new Map((await quote.json()).map(product => [product.id, product]));
+    const updated = cart.flatMap(item => {
+      const product = products.get(item.id);
+      const current = product && cartItem(product, item.qty);
+      return current ? [current] : [];
+    });
+    const changed = updated.length !== cart.length || updated.some((item, i) =>
+      item.id !== cart[i].id || item.price !== cart[i].price || item.qty !== cart[i].qty);
+    cart = updated;
+    updateCartUI();
+    renderCartItems();
+    if (changed) {
+      notice.textContent = 'Price or availability changed. Review your updated cart before paying.';
+      return;
+    }
+
     // Call Supabase Edge Function to create Stripe session
     const response = await fetch(
       `${SUPABASE_URL}/functions/v1/create-checkout-session`,
@@ -5631,7 +5686,7 @@ async function handleCheckout() {
 
     const data = await response.json();
 
-    if (data.error) throw new Error(data.error);
+    if (!response.ok || data.error || !data.url) throw new Error('Stripe session unavailable');
 
     // Save cart for post-payment review prompt
     localStorage.setItem('rhd_last_cart', JSON.stringify(cart.map(i => ({id: i.id, name: i.name}))));
@@ -5642,7 +5697,9 @@ async function handleCheckout() {
   } catch(e) {
     console.error('Checkout error:', e);
     showToast('Checkout failed. Please try again.', 'error');
-    btn.disabled = false;
+  } finally {
+    checkingOut = false;
+    btn.disabled = !cart.length;
     btn.textContent = 'Pay with Stripe';
   }
 }
