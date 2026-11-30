@@ -5533,9 +5533,9 @@ function restoreCart() {
   try { saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || 'null'); } catch {}
   if (!Array.isArray(saved)) return;
   const byId = new Map(allProducts.map(product => [product.id, product]));
-  cart = saved.flatMap(({id, qty}) => {
-    const product = byId.get(id);
-    const item = product && cartItem(product, qty);
+  cart = saved.flatMap(entry => {
+    const product = byId.get(entry?.id);
+    const item = product && cartItem(product, entry.qty);
     return item ? [item] : [];
   });
   updateCartUI();
