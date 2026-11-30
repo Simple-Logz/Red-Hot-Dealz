@@ -1254,7 +1254,6 @@
     <div class="section-header">
       <div>
         <h2 class="section-title" id="sectionTitle" tabindex="-1">Shop all products</h2>
-        <p class="section-count" id="sectionCount" role="status"></p>
       </div>
       <div style="display:flex;gap:10px;align-items:center">
         <button class="btn-back hidden" id="backToHome" onclick="clearSearch()">← All products</button>
@@ -1887,6 +1886,7 @@
 <div class="toast hidden" id="toast"></div>
 
 <script src="/featured/department/catalog.js"></script>
+<script src="/featured/department/photo-angles.js"></script>
 <script>
 /* ════════════════════════════════════════════════
    CONFIG — Replace these with your Supabase values
@@ -4174,11 +4174,10 @@ new ResizeObserver(updateDepartmentArrows).observe(departmentLinks);
 document.fonts.ready.then(updateDepartmentArrows);
 updateDepartmentArrows();
 
-function updateCatalogView(department, title, count, showHero = false) {
+function updateCatalogView(department, title, showHero = false) {
   document.getElementById('homeCampaigns').hidden = !showHero;
   if (showHero) updatePromoControls();
   document.getElementById('sectionTitle').textContent = title;
-  document.getElementById('sectionCount').textContent = count + (count === 1 ? ' product' : ' products');
   document.getElementById('backToHome').classList.toggle('hidden', department === 'all');
   document.querySelectorAll('[data-department]').forEach(button => {
     if (button.dataset.department === department) button.setAttribute('aria-current', 'true');
@@ -4247,7 +4246,7 @@ function filterCategory(catId, page = 0) {
 
   setURL('category/' + encodeURIComponent(catId) + (page ? '/' + page : ''));
   document.title = title + ' | RedHotDealz';
-  updateCatalogView(catId, title, filtered.length);
+  updateCatalogView(catId, title);
   renderCatalog(filtered, page * limit, (page + 1) * limit);
   buildCategoryBar(allProducts);
   renderPagination(page, totalPages, 'showCategoryPage');
@@ -4278,7 +4277,7 @@ function showHomeView(page) {
   setURL(currentPage > 0 ? 'page/' + currentPage : '');
   const start = currentPage * limit;
 
-  updateCatalogView('all', 'Shop all products', pool.length, currentPage === 0);
+  updateCatalogView('all', 'Shop all products', currentPage === 0);
   renderCatalog(pool, start, start + limit);
   if (!catalogRailEnabled) placeCatalogPromos();
   refreshFeaturedProducts();
@@ -4352,7 +4351,7 @@ function showHotDealsView(page = 0) {
   setURL('hot-deals' + (page ? '/' + page : ''));
   document.title = 'Hot deals | RedHotDealz';
 
-  updateCatalogView('hot', 'Hot deals · 50% off', hotDeals.length);
+  updateCatalogView('hot', 'Hot deals · 50% off');
   renderCatalog(hotDeals, page * limit, (page + 1) * limit, 'No half-price offers right now.');
   buildCategoryBar(allProducts);
   renderPagination(page, totalPages, 'showHotDealsView');
@@ -4428,11 +4427,12 @@ function bindProductCards(grid, products) {
 function productCardMarkup(p, index) {
     const cat = getCatMeta(p.category);
     const discount = getDiscountPercent(p);
-    const mediaEl = p.media_urls && p.media_urls[0]
-      ? (p.media_urls[0].match(/\.(mp4|mov|webm)$/i)
-          ? `<video src="${p.media_urls[0]}" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
-          : `<img src="${p.media_urls[0]}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('Image unavailable'))" />`)
-      : `<div class="card-placeholder"></div>`;
+    const photos = getGalleryViews(p).filter(view => !view.video);
+    const cover = photos[0];
+    const remaining = encodeURIComponent(JSON.stringify(photos.slice(1).map(view => view.url)));
+    const mediaEl = cover
+      ? `<img src="${cover.url.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}" alt="" loading="lazy" data-next-photos="${remaining}" onerror="tryNextProductPhoto(this)">`
+      : '<div class="card-placeholder" aria-label="Product photo unavailable"></div>';
 
     const soldStamp = p.sold ? `<div class="sold-stamp">Sold</div>` : '';
     return `<article class="product-card ${p.sold ? 'sold' : ''}" ${p.sold ? '' : `data-product-index="${index}"`}>
@@ -4602,7 +4602,9 @@ async function loadProducts() {
   // Hide products sold more than 24h ago from store (stays in admin)
   const now24 = new Date();
   allProducts.forEach(p => {
-    if (p.sold && p.sold_at) {
+    if (!getGalleryViews(p).some(view => !view.video)) {
+      p._hideFromStore = true;
+    } else if (p.sold && p.sold_at) {
       const hrs = (now24 - new Date(p.sold_at)) / (1000 * 60 * 60);
       p._hideFromStore = hrs >= 24;
     } else {
@@ -5659,7 +5661,7 @@ function handleSearch(q, page = 0) {
   document.title = 'Search: ' + query + ' | RedHotDealz';
   isHomeView = false;
   activeCategory = 'search';
-  updateCatalogView('search', 'Results for "' + query + '"', results.length);
+  updateCatalogView('search', 'Results for "' + query + '"');
   renderCatalog(results, page * limit, (page + 1) * limit, 'No matches. Try a product name, brand or SKU.');
   renderPagination(page, totalPages, 'showSearchPage');
   focusCatalog();
@@ -6216,7 +6218,6 @@ function applyFilters() {
   if (countEl) countEl.textContent = '';
 
   document.getElementById('sectionTitle').textContent = searchQuery ? 'Results for "' + document.getElementById('searchInput').value + '"' : (activeCategory === 'all' ? 'Latest Deals' : '');
-  document.getElementById('sectionCount').textContent = pool.length + ' item' + (pool.length !== 1 ? 's' : '');
   renderGrid(pool);
 }
 
@@ -6382,15 +6383,43 @@ const sampleGalleryPhotos = {
   "DJ-189": ["https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/1.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/2.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/3.webp", "https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/4.webp"],
 };
 
+function amazonPhotoId(url) {
+  const match = url.match(/^https:\/\/m\.media-amazon\.com\/images\/I\/([A-Za-z0-9%+_-]+)(?:[._]|$)/i);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
 function getGalleryViews(product) {
-  const catalogPhotos = product.demo && product.source === 'dummyjson' ? sampleGalleryPhotos[product.sku] : null;
-  const urls = catalogPhotos || product.media_urls || [];
-  const views = [...new Set(urls.filter(url => typeof url === 'string' && url.trim()))].map(url => ({
-    url,
-    video: /\.(mp4|mov|webm)(?:[?#]|$)/i.test(url)
-  }));
-  // Never manufacture a second view from the same photograph.
-  return views;
+  const supplied = Array.isArray(product.media_urls) ? product.media_urls : [];
+  const sample = product.source === 'dummyjson' ? sampleGalleryPhotos[product.sku] ?? [] : [];
+  const angles = typeof amazonCatalogAngles === 'undefined' ? {} : amazonCatalogAngles;
+  const amazon = supplied.flatMap(url => {
+    const id = typeof url === 'string' ? amazonPhotoId(url) : '';
+    return (angles[id] ?? []).map(photo => 'https://m.media-amazon.com/images/I/' + encodeURIComponent(photo) + '._AC_US750_.jpg');
+  });
+  const unique = new Map();
+  for (const url of [...(sample.length ? sample : supplied), ...amazon]) {
+    if (typeof url !== 'string' || !url.trim()) continue;
+    let parsed;
+    try { parsed = new URL(url, window.location.origin); } catch { continue; }
+    if (!['http:', 'https:'].includes(parsed.protocol)) continue;
+    const amazonId = amazonPhotoId(url);
+    const key = amazonId ? 'amazon:' + amazonId : parsed.origin + parsed.pathname;
+    if (!unique.has(key)) unique.set(key, {url: parsed.href, video: /\.(mp4|mov|webm)$/i.test(parsed.pathname)});
+  }
+  return [...unique.values()].slice(0, 10);
+}
+
+function tryNextProductPhoto(image) {
+  const next = JSON.parse(decodeURIComponent(image.dataset.nextPhotos || '%5B%5D'));
+  if (next.length) {
+    image.src = next.shift();
+    image.dataset.nextPhotos = encodeURIComponent(JSON.stringify(next));
+    return;
+  }
+  const placeholder = document.createElement('div');
+  placeholder.className = 'card-placeholder';
+  placeholder.textContent = 'Photo unavailable';
+  image.replaceWith(placeholder);
 }
 
 function renderProductGallery(container, product) {
