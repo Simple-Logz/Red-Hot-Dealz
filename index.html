@@ -1068,6 +1068,10 @@
     .sticky-header nav { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
     .store-search { grid-column: 1 / -1; grid-row: 2; }
   }
+  .manufacturer-cover { position: relative; }
+  .manufacturer-link { color: #a6291f; font-size: .76em; text-decoration: underline; text-underline-offset: .2em; }
+  .manufacturer-link:hover { color: #782018; }
+  .manufacturer-cover:focus-visible, .manufacturer-link:focus-visible { outline: 2px solid #a6291f; outline-offset: -2px; }
 </style>
 <link rel="stylesheet" href="/storefront.css?v=department-drag">
 </head>
@@ -4418,13 +4422,25 @@ function renderGrid(products, emptyMessage = 'There are no products in this depa
 
 function bindProductCards(grid, products) {
   grid.onclick = event => {
-    if (event.target.closest('.btn-add-cart')) return;
+    if (event.target.closest('a, .btn-add-cart')) return;
     const card = event.target.closest('[data-product-index]');
     if (card) openModal(products[Number(card.dataset.productIndex)].id);
   };
 }
 
+function manufacturerUrl(product) {
+  if (!product.externalListing || typeof product.source !== 'string') return '';
+  try {
+    const url = new URL(product.source);
+    if (url.protocol !== 'https:' || url.username || url.password) return '';
+    return url.href.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+  } catch {
+    return '';
+  }
+}
+
 function productCardMarkup(p, index) {
+    const sourceUrl = manufacturerUrl(p);
     const cat = getCatMeta(p.category);
     const discount = getDiscountPercent(p);
     const photos = getGalleryViews(p).filter(view => !view.video);
@@ -4437,15 +4453,12 @@ function productCardMarkup(p, index) {
     const soldStamp = p.sold ? `<div class="sold-stamp">Sold</div>` : '';
     return `<article class="product-card ${p.sold ? 'sold' : ''}" ${p.sold ? '' : `data-product-index="${index}"`}>
       ${discount && !p.sold ? `<div class="card-badge">${discount}% off</div>` : ''}
-      <div class="card-media" style="position:relative">
-        ${mediaEl}
-        ${soldStamp}
-      </div>
+      ${sourceUrl ? `<a class="card-media manufacturer-cover" href="${sourceUrl}" target="_blank" rel="noopener noreferrer" aria-label="See manufacturer product page (opens in a new tab)">${mediaEl}</a>` : `<div class="card-media" style="position:relative">${mediaEl}${soldStamp}</div>`}
       <div class="card-body">
         <div class="card-cat-label">${cat.label}${p.condition ? ` · ${p.condition}` : ""}${p.color ? ` · <span style="display:inline-flex;align-items:center;gap:3px">${p.color}</span>` : ""}</div>
         <div class="card-name">${p.name}</div>
         <div class="card-prices">
-          <div class="card-price">${p.externalListing ? 'See manufacturer' : `$${Number(p.price).toFixed(2)}`}</div>
+          <div class="card-price">${p.externalListing ? (sourceUrl ? `<a class="manufacturer-link" href="${sourceUrl}" target="_blank" rel="noopener noreferrer">See manufacturer <span aria-hidden="true">↗</span></a>` : 'Manufacturer site unavailable') : `$${Number(p.price).toFixed(2)}`}</div>
           ${discount ? `<div class="card-retail">$${Number(p.retail_price).toFixed(2)}</div>` : ''}
         </div>
         ${p.demo ? '<p class="sample-price">' + (p.externalListing ? 'Manufacturer listing' : 'Sample listing') + '</p>' : ''}
@@ -4669,6 +4682,7 @@ let catalogHashBeforeProduct = null;
 function openModal(id) {
   const p = allProducts.find(x => x.id === id) || CATALOG_PRODUCTS.find(x => x.id === id);
   if (!p) return;
+  const sourceUrl = manufacturerUrl(p);
   if (!readHash().startsWith('product/')) {
     productOpenedFromCatalog = true;
     catalogHashBeforeProduct = readHash();
@@ -4717,7 +4731,7 @@ function openModal(id) {
       <div class="modal-divider"></div>
       ${p.demo && !p.externalListing ? '<p style="font-size:12px;color:#555">Prices and discounts are illustrative. Ask us to confirm the price and availability.</p>' : ''}
       ${p.externalListing ? '<p style="font-size:12px;color:#555">Manufacturer price and availability may change.</p>' : ''}
-      ${p.externalListing ? `<a class="btn-whatsapp" href="${p.source}" target="_blank" rel="noopener noreferrer">View at manufacturer</a>` : p.demo ? `<a class="btn-whatsapp" href="https://wa.me/14014402434?text=${encodeURIComponent('Hi! Can you confirm price and availability for ' + p.name + ' (' + p.sku + ')?')}" target="_blank" rel="noopener noreferrer">Ask about availability</a>
+      ${p.externalListing ? `${sourceUrl ? `<a class="btn-whatsapp" href="${sourceUrl}" target="_blank" rel="noopener noreferrer">View at manufacturer ↗</a>` : '<p>Manufacturer site unavailable.</p>'}` : p.demo ? `<a class="btn-whatsapp" href="https://wa.me/14014402434?text=${encodeURIComponent('Hi! Can you confirm price and availability for ' + p.name + ' (' + p.sku + ')?')}" target="_blank" rel="noopener noreferrer">Ask about availability</a>
         ${p.source ? `<p style="font-size:12px;color:#555;margin-top:12px">Photo source: ${p.source.startsWith('https://') ? `<a href="${p.source}">Product photo</a>` : p.source === 'dummyjson' ? '<a href="https://dummyjson.com/docs/products">DummyJSON</a>' : p.source === 'levis' ? '<a href="https://commons.wikimedia.org/wiki/File:Levi%27s_501.jpg">Köttbulleledaren via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)' : p.source === 'huawei-p20' ? '<a href="https://commons.wikimedia.org/wiki/File:Huawei_P20_Pro.jpg">Kārlis Dambrāns via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)' : p.source === 'huawei' ? '<a href="https://commons.wikimedia.org/wiki/File:Huawei_P30_Pro.jpg">Wikimedia Commons</a> (CC0)' : '<a href="https://commons.wikimedia.org/wiki/File:Samsung_OLED_TV.jpg">Samsung Belgium via Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>)'}.</p>` : `<p style="font-size:12px;color:#555;margin-top:12px">Product name and photo from <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html" target="_blank" rel="noopener noreferrer">Amazon Berkeley Objects</a> © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Titles cleaned for display. Dataset compiled by Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins, and Jitendra Malik.</p>`}` : `<div class="order-title">Place Your Order</div>
       <div class="order-form" id="orderForm">
         <div class="form-row">
