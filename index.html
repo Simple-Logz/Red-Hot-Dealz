@@ -1320,9 +1320,14 @@
         <span class="cart-subtotal-amount" id="cartTotal">$0.00</span>
       </div>
       <button class="btn-checkout" id="checkoutBtn" onclick="handleCheckout()" disabled>
-        Pay with Stripe
+        Private demo checkout
       </button>
-      <div class="cart-note">Shipping is shown at Stripe checkout.</div>
+      <div class="cart-note">Stripe Sandbox · No real charges or shipments.</div>
+      <form id="demoSignIn" hidden onsubmit="requestDemoSignIn(event)">
+        <label for="demoEmail">Approved tester email</label>
+        <input id="demoEmail" type="email" autocomplete="email" required>
+        <button type="submit" class="card-cta">Email me a sign-in link</button>
+      </form>
       <div id="cartNotice" class="cart-note" role="status"></div>
     </div>
   </div>
@@ -1890,6 +1895,7 @@
 <!-- TOAST -->
 <div class="toast hidden" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="/featured/department/catalog.js"></script>
 <script src="/featured/department/photo-angles.js"></script>
 <script>
@@ -3900,7 +3906,7 @@ function initSupabase() {
   }
 }
 
-function loadSupabaseThenInit() { handleURLOnLoad(); loadProducts(); }
+function loadSupabaseThenInit() { initSupabase(); handleURLOnLoad(); loadProducts(); }
 
 /* ════════════════════════════════════════════════
    STATE
@@ -4639,37 +4645,9 @@ async function loadProducts() {
   console.log('RHD: Done.');
 
   if (window.adminPending) { window.adminPending = false; openAdmin(); }
-  if (window.paymentSuccess) {
-    window.paymentSuccess = false;
-    // Mark all carted items as sold immediately
-    const lastCart = JSON.parse(localStorage.getItem('rhd_last_cart') || '[]');
-    for (const item of lastCart) {
-      const soldAt = new Date().toISOString();
-      await fetch(SUPABASE_URL + '/rest/v1/products?id=eq.' + item.id, {
-        method: 'PATCH',
-        headers: {'Content-Type':'application/json','apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON},
-        body: JSON.stringify({ sold: true, sold_at: soldAt })
-      }).catch(()=>{});
-      // Mark in local state
-      const lp = allProducts.find(x => x.id === item.id);
-      if (lp) { lp.sold = true; lp.sold_at = soldAt; }
-    }
-    cart = []; updateCartUI();
-    setTimeout(() => showToast('Payment successful! Thank you for your order.', 'success'), 500);
-    // Show review prompt
-    if (lastCart.length > 0) {
-      setTimeout(() => {
-        const item = lastCart[0];
-        if (confirm('Thank you for your order!\n\nWould you like to leave a review for:\n"' + item.name + '"?')) {
-          openModal(item.id);
-          setTimeout(() => {
-            const el = document.getElementById('inlineReviewName');
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 600);
-        }
-        localStorage.removeItem('rhd_last_cart');
-      }, 2000);
-    }
+  if (window.testCheckoutReturned) {
+    window.testCheckoutReturned = false;
+    showToast('Returned from Stripe Sandbox. Payment confirmation is recorded separately.', '');
   }
   if (window.paymentCancelled) {
     window.paymentCancelled = false;
@@ -5628,6 +5606,26 @@ function handleCartOverlayClick(e) {
 /* ════════════════════════════════════════════════
    STRIPE CHECKOUT
 ═══════════════════════════════════════════════════ */
+async function requestDemoSignIn(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button');
+  const notice = document.getElementById('cartNotice');
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: document.getElementById('demoEmail').value.trim(),
+      options: { emailRedirectTo: 'https://redhotdealz.com/' }
+    });
+    if (error) throw error;
+    notice.textContent = 'Check your inbox for a sign-in link, then reopen your cart.';
+  } catch {
+    notice.textContent = 'The sign-in link could not be sent. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function handleCheckout() {
   if (!cart.length) { showToast('Your cart is empty.', 'error'); return; }
 
@@ -5640,6 +5638,16 @@ async function handleCheckout() {
   btn.textContent = 'Processing...';
 
   try {
+    const session = supabase && (await supabase.auth.getSession()).data.session;
+    const signIn = document.getElementById('demoSignIn');
+    if (!session) {
+      if (!supabase) { notice.textContent = 'Demo sign-in is unavailable.'; return; }
+      signIn.hidden = false;
+      document.getElementById('demoEmail').focus();
+      notice.textContent = 'Sign in with an approved email to use Stripe Sandbox.';
+      return;
+    }
+    signIn.hidden = true;
     const ids = cart.map(item => item.id).join(',');
     const quote = await fetch(`${SUPABASE_URL}/rest/v1/products?published=eq.true&id=in.(${ids})&select=id,name,price,stock,sold,weight,media_urls`, {
       headers: {apikey: SUPABASE_ANON, Authorization: 'Bearer ' + SUPABASE_ANON},
@@ -5669,29 +5677,20 @@ async function handleCheckout() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${SUPABASE_ANON}`
+          'apikey': SUPABASE_ANON,
+          'Authorization': `Bearer ${session.access_token}`
         },
-        body: JSON.stringify({
-          items: cart.map(item => ({
-            name: item.name,
-            price: item.price,
-            qty: item.qty,
-            weight: item.weight || 'under1'
-          })),
-          successUrl: window.location.origin + '?payment=success',
-          cancelUrl: window.location.origin + '?payment=cancelled'
-        })
+        body: JSON.stringify({items: cart.map(({id, qty}) => ({id, qty}))})
       }
     );
 
     const data = await response.json();
 
-    if (!response.ok || data.error || !data.url) throw new Error('Stripe session unavailable');
-
-    // Save cart for post-payment review prompt
-    localStorage.setItem('rhd_last_cart', JSON.stringify(cart.map(i => ({id: i.id, name: i.name}))));
-
-    // Redirect to Stripe checkout page
+    if (!response.ok) {
+      notice.textContent = data.error || 'Stripe Sandbox is unavailable.';
+      return;
+    }
+    if (!data.url || new URL(data.url).origin !== 'https://checkout.stripe.com') throw new Error('Stripe session unavailable');
     window.location.href = data.url;
 
   } catch(e) {
@@ -5700,7 +5699,7 @@ async function handleCheckout() {
   } finally {
     checkingOut = false;
     btn.disabled = !cart.length;
-    btn.textContent = 'Pay with Stripe';
+    btn.textContent = 'Private demo checkout';
   }
 }
 
@@ -6914,9 +6913,7 @@ window.addEventListener('hashchange', () => {
 function handleURLOnLoad() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('admin') === 'open') { window.adminPending = true; return; }
-  if (params.get('payment') === 'success') {
-    window.paymentSuccess = true;
-  }
+  if (params.get('test_checkout') === 'returned') window.testCheckoutReturned = true;
   if (params.get('payment') === 'cancelled') {
     window.paymentCancelled = true;
   }
