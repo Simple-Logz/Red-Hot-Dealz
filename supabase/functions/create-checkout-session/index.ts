@@ -1,124 +1,123 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+const store = 'https://redhotdealz.com'
+const supabase = Deno.env.get('SUPABASE_URL')!
+const anon = Deno.env.get('SUPABASE_ANON_KEY')!
+const serviceRole = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const headers = {
+  'Access-Control-Allow-Origin': store,
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Content-Type': 'application/json',
+  'Cache-Control': 'no-store',
 }
+const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers })
+const databaseHeaders = { apikey: serviceRole, Authorization: 'Bearer ' + serviceRole }
 
-// USPS shipping rates by weight tier (in cents)
-const SHIPPING_RATES: Record<string, { ground: number; priority: number; express: number }> = {
-  'under1': { ground: 499,   priority: 999,   express: 2999 },
-  '1to3':   { ground: 899,   priority: 1499,  express: 3999 },
-  '3to10':  { ground: 1499,  priority: 2499,  express: 5999 },
-  '10to25': { ground: 2499,  priority: 4499,  express: 8999 },
-  '25to70': { ground: 4999,  priority: 7999,  express: 14999 },
-}
-
-const WEIGHT_LABELS: Record<string, string> = {
-  'under1': 'Under 1 lb',
-  '1to3':   '1-3 lbs',
-  '3to10':  '3-10 lbs',
-  '10to25': '10-25 lbs',
-  '25to70': '25-70 lbs',
-}
-
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+async function recordStripeEvent(request: Request) {
+  const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET')
+  if (!secret?.startsWith('whsec_')) return reply(503, { error: 'Webhook setup is incomplete.' })
+  const signature = (request.headers.get('Stripe-Signature') || '').split(',')
+  const timestamp = signature.find(part => part.startsWith('t='))?.slice(2)
+  if (!timestamp || !/^\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) {
+    return reply(400, { error: 'Invalid Stripe signature.' })
   }
+  const raw = await request.text()
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
+  let verified = false
+  for (const part of signature) {
+    if (!/^v1=[0-9a-f]{64}$/i.test(part)) continue
+    const bytes = Uint8Array.from(part.slice(3).match(/../g)!, hex => parseInt(hex, 16))
+    if (await crypto.subtle.verify('HMAC', key, bytes, encoder.encode(timestamp + '.' + raw))) { verified = true; break }
+  }
+  if (!verified) return reply(400, { error: 'Invalid Stripe signature.' })
 
+  const event = JSON.parse(raw)
+  const session = event.data?.object
+  if (event.type !== 'checkout.session.completed' || event.livemode !== false || session?.livemode !== false ||
+      session.payment_status !== 'paid' || session.metadata?.redhotdealz_demo !== 'true') {
+    return reply(200, { received: true })
+  }
+  if (!session.id?.startsWith('cs_test_') || !session.payment_intent?.startsWith('pi_') ||
+      !Number.isSafeInteger(session.amount_total) || session.currency !== 'usd' || !session.client_reference_id) {
+    return reply(400, { error: 'Incomplete demo order.' })
+  }
+  const result = await fetch(supabase + '/rest/v1/stripe_demo_orders?on_conflict=checkout_session_id', {
+    method: 'POST',
+    headers: { ...databaseHeaders, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify({
+      checkout_session_id: session.id,
+      payment_intent_id: session.payment_intent,
+      tester_id: session.client_reference_id,
+      amount_total: session.amount_total,
+      currency: session.currency,
+    }),
+  })
+  return result.ok ? reply(200, { received: true }) : reply(503, { error: 'Order could not be saved.' })
+}
+
+Deno.serve(async request => {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+  if (request.method !== 'POST') return reply(405, { error: 'Method not allowed.' })
   try {
-    const { items, successUrl, cancelUrl } = await req.json()
+    if (new URL(request.url).pathname.endsWith('/webhook')) return await recordStripeEvent(request)
+    const authorization = request.headers.get('Authorization')
+    if (!authorization?.startsWith('Bearer ')) return reply(401, { error: 'Sign in to the private demo.' })
+    const identity = await fetch(supabase + '/auth/v1/user', { headers: { apikey: anon, Authorization: authorization } })
+    if (!identity.ok) return reply(401, { error: 'Sign in to the private demo.' })
+    const user = await identity.json()
+    if (!user.email_confirmed_at || typeof user.email !== 'string') return reply(403, { error: 'Verified email required.' })
+    const testerQuery = new URLSearchParams({ email: 'eq.' + user.email.toLowerCase(), select: 'email', limit: '1' })
+    const testers = await fetch(supabase + '/rest/v1/stripe_demo_testers?' + testerQuery, { headers: databaseHeaders })
+    if (!testers.ok) return reply(503, { error: 'Tester access could not be checked.' })
+    if (!(await testers.json()).length) return reply(403, { error: 'This email is not approved for demo checkout.' })
 
-    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')
-    if (!stripeKey) throw new Error('Stripe key not configured')
-
-    // Determine heaviest item in cart to set shipping rates
-    const weightOrder = ['under1', '1to3', '3to10', '10to25', '25to70']
-    let heaviestWeight = 'under1'
-    for (const item of items) {
-      const w = item.weight || 'under1'
-      if (weightOrder.indexOf(w) > weightOrder.indexOf(heaviestWeight)) {
-        heaviestWeight = w
-      }
+    const stripeKey = Deno.env.get('STRIPE_SANDBOX_SECRET_KEY')
+    if (!/^(sk|rk)_test_/.test(stripeKey || '') || !Deno.env.get('STRIPE_WEBHOOK_SECRET')?.startsWith('whsec_')) {
+      return reply(503, { error: 'Sandbox checkout setup is incomplete.' })
     }
-
-    const rates = SHIPPING_RATES[heaviestWeight]
-    const weightLabel = WEIGHT_LABELS[heaviestWeight]
-
-    const params = new URLSearchParams()
-    params.append('payment_method_types[]', 'card')
-    params.append('payment_method_types[]', 'link')
-    params.append('mode', 'payment')
-    params.append('success_url', successUrl)
-    params.append('cancel_url', cancelUrl)
-
-    // Collect shipping address
-    params.append('shipping_address_collection[allowed_countries][]', 'US')
-    params.append('shipping_address_collection[allowed_countries][]', 'CA')
-    params.append('shipping_address_collection[allowed_countries][]', 'GB')
-    params.append('shipping_address_collection[allowed_countries][]', 'AU')
-    params.append('shipping_address_collection[allowed_countries][]', 'NG')
-
-    // USPS Ground Advantage
-    params.append('shipping_options[0][shipping_rate_data][type]', 'fixed_amount')
-    params.append('shipping_options[0][shipping_rate_data][fixed_amount][amount]', String(rates.ground))
-    params.append('shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'usd')
-    params.append('shipping_options[0][shipping_rate_data][display_name]', `USPS Ground Advantage (${weightLabel}) — 3-5 days`)
-    params.append('shipping_options[0][shipping_rate_data][delivery_estimate][minimum][unit]', 'business_day')
-    params.append('shipping_options[0][shipping_rate_data][delivery_estimate][minimum][value]', '3')
-    params.append('shipping_options[0][shipping_rate_data][delivery_estimate][maximum][unit]', 'business_day')
-    params.append('shipping_options[0][shipping_rate_data][delivery_estimate][maximum][value]', '5')
-
-    // USPS Priority Mail
-    params.append('shipping_options[1][shipping_rate_data][type]', 'fixed_amount')
-    params.append('shipping_options[1][shipping_rate_data][fixed_amount][amount]', String(rates.priority))
-    params.append('shipping_options[1][shipping_rate_data][fixed_amount][currency]', 'usd')
-    params.append('shipping_options[1][shipping_rate_data][display_name]', `USPS Priority Mail (${weightLabel}) — 1-3 days`)
-    params.append('shipping_options[1][shipping_rate_data][delivery_estimate][minimum][unit]', 'business_day')
-    params.append('shipping_options[1][shipping_rate_data][delivery_estimate][minimum][value]', '1')
-    params.append('shipping_options[1][shipping_rate_data][delivery_estimate][maximum][unit]', 'business_day')
-    params.append('shipping_options[1][shipping_rate_data][delivery_estimate][maximum][value]', '3')
-
-    // USPS Priority Mail Express
-    params.append('shipping_options[2][shipping_rate_data][type]', 'fixed_amount')
-    params.append('shipping_options[2][shipping_rate_data][fixed_amount][amount]', String(rates.express))
-    params.append('shipping_options[2][shipping_rate_data][fixed_amount][currency]', 'usd')
-    params.append('shipping_options[2][shipping_rate_data][display_name]', `USPS Priority Express (${weightLabel}) — 1-2 days`)
-    params.append('shipping_options[2][shipping_rate_data][delivery_estimate][minimum][unit]', 'business_day')
-    params.append('shipping_options[2][shipping_rate_data][delivery_estimate][minimum][value]', '1')
-    params.append('shipping_options[2][shipping_rate_data][delivery_estimate][maximum][unit]', 'business_day')
-    params.append('shipping_options[2][shipping_rate_data][delivery_estimate][maximum][value]', '2')
-
-    // Line items
-    items.forEach((item: any, i: number) => {
-      params.append(`line_items[${i}][price_data][currency]`, 'usd')
-      params.append(`line_items[${i}][price_data][product_data][name]`, item.name)
-      params.append(`line_items[${i}][price_data][unit_amount]`, String(Math.round(item.price * 100)))
-      params.append(`line_items[${i}][quantity]`, String(item.qty))
+    const { items } = await request.json()
+    if (!Array.isArray(items) || items.length < 1 || items.length > 30) return reply(400, { error: 'Invalid cart.' })
+    const counts = new Map<number, number>()
+    for (const item of items) {
+      if (!Number.isSafeInteger(item?.id) || item.id < 1 || !Number.isSafeInteger(item.qty) || item.qty < 1 || counts.has(item.id)) {
+        return reply(400, { error: 'Invalid cart item.' })
+      }
+      counts.set(item.id, item.qty)
+    }
+    const productsResponse = await fetch(supabase + '/rest/v1/products?select=id,name,price,stock,sold&published=eq.true&id=in.(' + [...counts.keys()].join(',') + ')', { headers: databaseHeaders })
+    if (!productsResponse.ok) return reply(503, { error: 'Catalog unavailable.' })
+    const products = await productsResponse.json()
+    if (products.length !== counts.size) return reply(409, { error: 'An item is no longer available.' })
+    const params = new URLSearchParams({
+      mode: 'payment',
+      success_url: store + '/?test_checkout=returned',
+      cancel_url: store + '/?payment=cancelled',
+      client_reference_id: user.id,
+      'metadata[redhotdealz_demo]': 'true',
+      'payment_method_types[0]': 'card',
     })
-
-    const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+    for (const [i, product] of products.entries()) {
+      const qty = counts.get(product.id)!
+      const cents = Math.round(Number(product.price) * 100)
+      if (product.sold || qty > (product.stock ?? 1) || !Number.isSafeInteger(cents) || cents <= 0) {
+        return reply(409, { error: 'An item is no longer available.' })
+      }
+      params.set(`line_items[${i}][quantity]`, String(qty))
+      params.set(`line_items[${i}][price_data][currency]`, 'usd')
+      params.set(`line_items[${i}][price_data][unit_amount]`, String(cents))
+      params.set(`line_items[${i}][price_data][product_data][name]`, product.name)
+    }
+    const result = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${stripeKey}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: params.toString()
+      headers: { Authorization: 'Bearer ' + stripeKey, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params,
     })
-
-    const session = await response.json()
-    if (session.error) throw new Error(session.error.message)
-
-    return new Response(
-      JSON.stringify({ url: session.url }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-
-  } catch (error) {
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+    const session = await result.json()
+    if (!result.ok || session.livemode !== false || !session.id?.startsWith('cs_test_') || !session.url) {
+      return reply(502, { error: 'Stripe could not start Sandbox checkout.' })
+    }
+    return reply(200, { url: session.url })
+  } catch {
+    return reply(500, { error: 'Demo checkout request failed.' })
   }
 })
