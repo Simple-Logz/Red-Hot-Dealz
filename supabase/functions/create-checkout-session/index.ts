@@ -79,7 +79,7 @@ Deno.serve(async request => {
     if (!Array.isArray(items) || items.length < 1 || items.length > 30) return reply(400, { error: 'Invalid cart.' })
     const counts = new Map<number, number>()
     for (const item of items) {
-      if (!Number.isSafeInteger(item?.id) || item.id < 1 || !Number.isSafeInteger(item.qty) || item.qty < 1 || counts.has(item.id)) {
+      if (!Number.isSafeInteger(item?.id) || item.id < 1 || !Number.isSafeInteger(item.qty) || item.qty < 1 || item.qty > 10 || counts.has(item.id)) {
         return reply(400, { error: 'Invalid cart item.' })
       }
       counts.set(item.id, item.qty)
@@ -99,7 +99,7 @@ Deno.serve(async request => {
     for (const [i, product] of products.entries()) {
       const qty = counts.get(product.id)!
       const cents = Math.round(Number(product.price) * 100)
-      if (product.sold || qty > (product.stock ?? 1) || !Number.isSafeInteger(cents) || cents <= 0) {
+      if (product.sold || (product.stock ?? 1) < 1 || !Number.isSafeInteger(cents) || cents <= 0) {
         return reply(409, { error: 'An item is no longer available.' })
       }
       params.set(`line_items[${i}][quantity]`, String(qty))
