@@ -1958,7 +1958,7 @@ function applySampleDiscounts(products) {
     return {
       ...product,
       retail_price: regular / 100,
-      price: Math.ceil(regular * (100 - percent) / 100) / 100
+      price: Math.min(12000, Math.ceil(regular * (100 - percent) / 100)) / 100
     };
   });
 }
