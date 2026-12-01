@@ -5502,7 +5502,7 @@ function cartItem(product, qty) {
   if (product.demo || product.sold || !Number.isFinite(price) || price <= 0) return null;
   const stock = product.stock == null ? 1 : Number(product.stock);
   if (!Number.isSafeInteger(stock) || stock < 1 || !Number.isSafeInteger(qty) || qty < 1) return null;
-  return {id: product.id, name: product.name, price, qty: Math.min(qty, stock), stock,
+  return {id: product.id, name: product.name, price, qty: Math.min(qty, 10), stock: 10,
     weight: product.weight || 'under1', image: product.media_urls?.[0] || null};
 }
 
@@ -5526,7 +5526,7 @@ function addToCart(productId) {
   const existing = cart.find(x => x.id === productId);
   const item = cartItem(p, (existing?.qty || 0) + 1);
   if (!item || (existing && item.qty <= existing.qty)) {
-    showToast('No more units are available for this item.', 'error');
+    showToast('This item is unavailable or has reached the 10-unit demo limit.', 'error');
     return;
   }
   cancelCheckoutForCartEdit();
