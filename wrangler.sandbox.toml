@@ -1,0 +1,12 @@
+# Separate Cloudflare Worker for the audited checkout demo (Stripe TEST mode).
+# Deploys ONLY to sandbox.redhotdealz.com; the public storefront (worker "red-hot-dealz" on redhotdealz.com) is untouched.
+#   npx wrangler login          (you complete the Cloudflare sign-in)
+#   npx wrangler deploy --config wrangler.sandbox.toml
+name = "red-hot-dealz-sandbox"
+compatibility_date = "2026-11-27"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "sandbox.redhotdealz.com", custom_domain = true }]
+
+[assets]
+directory = "."
