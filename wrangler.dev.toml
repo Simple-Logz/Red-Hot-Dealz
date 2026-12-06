@@ -1,0 +1,10 @@
+# Dev environment for client demos: branch `dev` -> https://dev.redhotdealz.com (separate Worker; production untouched).
+# Deploy: npx wrangler deploy --config wrangler.dev.toml
+name = "red-hot-dealz-dev"
+compatibility_date = "2026-11-27"
+workers_dev = true
+preview_urls = true
+routes = [{ pattern = "dev.redhotdealz.com", custom_domain = true }]
+
+[assets]
+directory = "."
