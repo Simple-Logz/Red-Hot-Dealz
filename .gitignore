@@ -1,2 +1,6 @@
 supabase/.temp/
 .exporter/
+
+audit-data/.venv/
+audit-data/__pycache__/
+audit-data/out/
