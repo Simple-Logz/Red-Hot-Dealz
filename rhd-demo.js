@@ -1,8 +1,8 @@
-/* RedHotDealz checkout demo (Moniepoint continuous-audit demo). Active ONLY on localhost / 127.0.0.1.
+/* RedHotDealz checkout demo (Moniepoint continuous-audit demo). Open to every visitor on redhotdealz.com (Stripe TEST mode only: no real charges).
  * Journey capture (schema v1): allowlisted event names + element IDs, normalised routes, product IDs.
  * Never reads form fields, keystrokes, contact details or anything on Stripe's hosted card page. */
 (() => {
-  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
+  if (!['localhost', '127.0.0.1', 'redhotdealz.com', 'www.redhotdealz.com', 'sandbox.redhotdealz.com'].includes(location.hostname)) return;
   const API = 'https://rijtxmpkgyfnnijqcnrw.supabase.co/functions/v1/rhd-demo-checkout';
   const uuid = () => crypto.randomUUID();
   const journey = localStorage.getItem('rhd_journey_id') || (() => { const j = uuid(); localStorage.setItem('rhd_journey_id', j); return j; })();

@@ -1320,14 +1320,9 @@
         <span class="cart-subtotal-amount" id="cartTotal">$0.00</span>
       </div>
       <button class="btn-checkout" id="checkoutBtn" onclick="handleCheckout()" disabled>
-        Private demo checkout
+        Pay with Stripe (test mode)
       </button>
-      <div class="cart-note">Stripe Sandbox · No real charges or shipments.</div>
-      <form id="demoSignIn" hidden onsubmit="requestDemoSignIn(event)">
-        <label for="demoEmail">Approved tester email</label>
-        <input id="demoEmail" type="email" autocomplete="email" required>
-        <button type="submit" class="card-cta">Email me a sign-in link</button>
-      </form>
+      <div class="cart-note">Demo store · Stripe test mode · No real charges or shipments.<br>Pay with test card 4242 4242 4242 4242, any future date, any CVC.</div>
       <div id="cartNotice" class="cart-note" role="status"></div>
     </div>
   </div>
@@ -5558,7 +5553,7 @@ function changeQty(productId, delta) {
 function updateCartUI() {
   const checkoutButton = document.getElementById('checkoutBtn');
   checkoutButton.disabled = Boolean(checkoutRequest) || !cart.length;
-  checkoutButton.textContent = checkoutRequest ? 'Processing...' : 'Private demo checkout';
+  checkoutButton.textContent = checkoutRequest ? 'Processing...' : 'Pay with Stripe (test mode)';
   try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart.map(({id, qty}) => ({id, qty})))); } catch {}
 
   const total = cart.reduce((sum, x) => sum + x.qty, 0);
