@@ -23,7 +23,7 @@ class PgDirect:
         u = urlparse(dsn)
         self.con = pg8000.dbapi.connect(user=unquote(u.username or "postgres"), password=unquote(u.password or ""),
                                         host=u.hostname, port=u.port or 5432, database=(u.path or "/postgres")[1:],
-                                        ssl_context=True if "sslmode=require" in (u.query or "") else None)
+                                        ssl_context=None if u.hostname in ("localhost", "127.0.0.1") else True)   # TLS for every remote host
         self.con.autocommit = True
         self.label = f"{u.hostname}:{u.port}"
 
