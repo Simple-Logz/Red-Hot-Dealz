@@ -2,11 +2,13 @@
 
   python audit-data/seed.py --linked migrate
   python audit-data/seed.py --linked configure            # seed 20240101, 3,000,000 txns, 120,000 customers, 2024-01-01..2026-12-05
-  python audit-data/seed.py --linked reference            # fee_list, special_deals, customer_records
+  python audit-data/seed.py --linked reference            # fee_list, special_deals
+  python audit-data/seed.py --linked docs                 # customer_records, 10,000 customers per batch
   python audit-data/seed.py --linked transactions [--max-batches N]   # resumes at the first unfinished batch
   python audit-data/seed.py --linked unmatched            # after every transaction batch is done
   python audit-data/seed.py --linked status
-Use --dsn postgresql://... instead of --linked for a local Postgres.
+Use --dsn (or AUDIT_PG_DSN from the git-ignored audit-data/.env) for the DEDICATED audit project or a local Postgres.
+Never point this at the storefront's Supabase project.
 """
 from __future__ import annotations
 
@@ -35,11 +37,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--linked", action="store_true")
     ap.add_argument("--dsn")
-    ap.add_argument("cmd", choices=["migrate", "configure", "reference", "transactions", "unmatched", "status"])
+    ap.add_argument("cmd", choices=["migrate", "configure", "reference", "docs", "transactions", "unmatched", "status"])
     ap.add_argument("--max-batches", type=int, default=0)
     for k, v in DEFAULT.items():
         ap.add_argument(f"--{k}", type=type(v), default=v)
     a = ap.parse_args()
+    if a.linked and a.cmd != "status":   # the linked project is the storefront's database: never load it
+        raise SystemExit("refused: --linked is the redhotdealz.com database. Use the dedicated audit project (--dsn / audit-data/.env)")
     db = connect(a)
     t0 = time.time()
     if a.cmd == "migrate":
@@ -50,6 +54,15 @@ def main():
         db.run(f"select audit_demo_ops.seed_configure({a.seed}, {a.total}, {a.customers}, '{a.start}', '{a.end}', {a.batch})")
     elif a.cmd == "reference":
         print(db.run("select audit_demo_ops.seed_reference() r")[0])
+    elif a.cmd == "docs":
+        n_cust = int(db.run("select max(cust_hi) n from audit_demo_ops.g_currency")[0]["n"])
+        done = {int(r["batch_no"]) for r in db.run("select batch_no from audit_demo_ops.seed_doc_batches")}
+        todo = [b for b in range(-(-n_cust // 10000)) if b not in done][: a.max_batches or None]
+        print(f"{len(done)} document batches already done; running {len(todo)}")
+        for b in todo:
+            tb = time.time()
+            n = db.run(f"select audit_demo_ops.seed_customer_docs({b}) n")[0]["n"]
+            print(f"docs batch {b}: {n} rows in {time.time() - tb:.1f}s", flush=True)
     elif a.cmd == "transactions":
         cfg = db.run("select total_txn, batch_size from audit_demo_ops.seed_config")[0]
         n_batches = -(-int(cfg["total_txn"]) // int(cfg["batch_size"]))
@@ -62,7 +75,8 @@ def main():
             tb = time.time()
             n = db.run(f"select audit_demo_ops.seed_transactions({b}) n")[0]["n"]
             dt = time.time() - tb
-            print(f"batch {b}: {n} rows in {dt:.1f}s ({int(n) / max(dt, 1e-9):,.0f} rows/s)", flush=True)
+            size = db.run("select pg_size_pretty(pg_database_size(current_database())) s")[0]["s"]
+            print(f"batch {b}: {n} rows in {dt:.1f}s ({int(n) / max(dt, 1e-9):,.0f} rows/s) db={size}", flush=True)
     elif a.cmd == "unmatched":
         print(db.run("select audit_demo_ops.seed_unmatched() n")[0])
     print(json.dumps(status(db), default=str))

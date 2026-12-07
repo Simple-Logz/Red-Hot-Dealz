@@ -4,7 +4,8 @@
 -- Bulk seed rows bypass the change log (they are delivered to BigQuery by the backfill).
 --
 --   select audit_demo_ops.seed_configure(20240101, 3000000, 120000, '2024-01-01', '2026-12-06', 100000);
---   select audit_demo_ops.seed_reference();              -- fee_list, special_deals, customer_records
+--   select audit_demo_ops.seed_reference();              -- fee_list, special_deals
+--   select audit_demo_ops.seed_customer_docs(b) ...       -- customer_records, 10,000 customers per batch (resumable)
 --   select audit_demo_ops.seed_transactions(b) ...        -- b = 0 .. ceil(total/batch)-1 (any order, resumable)
 --   select audit_demo_ops.seed_unmatched();               -- after all transaction batches
 
@@ -120,30 +121,6 @@ begin
   where ch <> 'ussd' or g.region = 'AF'
   on conflict (fee_rule_id) do nothing;
 
-  -- customer_records: one row per customer x document type
-  insert into audit_demo.customer_records (record_id, customer_id, customer_type, document_type, is_required, document_status,
-         received_date, expiry_date, responsible_team, review_status, status_updated_at)
-  select 'DOC-' || lpad(k::text, 7, '0') || '-' || d.code, audit_demo_ops.customer_id(k), t, d.doc, d.req, st,
-         case when st = 'missing' then null else rcv end,
-         case when st = 'missing' then null when d.expires_years is null then null
-              when st = 'expired' then c.end_date - 1 - (audit_demo_ops.u(c.seed, k, 950 + d.ord) * 300)::int
-              else rcv + make_interval(years => d.expires_years)::interval end::date,
-         case t when 'business' then 'KYB Operations' else 'KYC Operations' end,
-         case st when 'valid' then 'approved' when 'pending_review' then 'in_review' when 'expired' then 'renewal_requested' else 'not_requested' end,
-         (coalesce(case when st = 'missing' then null else rcv end, c.start_date - 30) + (1 + (audit_demo_ops.u(c.seed, k, 960 + d.ord) * 5)::int))::timestamp
-           + interval '10 hours'
-  from generate_series(0, (select max(cust_hi) from audit_demo_ops.g_currency) - 1) k   -- every customer of every currency pool
-  cross join lateral (select audit_demo_ops.customer_type(c.seed, k) t,
-                             (date '2021-01-01' + (audit_demo_ops.u(c.seed, k, 940) * 1000)::int) rcv) a
-  join (values ('individual','government_id','GID',true,8,1), ('individual','proof_of_address','POA',true,null,2),
-               ('individual','tax_id','TIN',false,null,3), ('business','business_registration','REG',true,null,1),
-               ('business','director_id','DIR',true,8,2), ('business','proof_of_address','POA',true,null,3),
-               ('business','tax_certificate','TAX',false,1,4)) d(ctype, doc, code, req, expires_years, ord) on d.ctype = a.t
-  cross join lateral (select case when d.req then case when audit_demo_ops.u(c.seed, k, 970 + d.ord) < 0.97 then 'valid' else 'pending_review' end
-                                  else case when d.expires_years is not null and audit_demo_ops.u(c.seed, k, 970 + d.ord) < 0.5 then 'expired'
-                                            when audit_demo_ops.u(c.seed, k, 970 + d.ord) < 0.5 then 'valid' else 'missing' end end st) s
-  on conflict (record_id) do nothing;
-
   -- special_deals: ~8% of business customers; approved deals always lower than both standard versions
   insert into audit_demo.special_deals (deal_id, customer_id, channel, product_category, currency, start_date, end_date, percent_bps,
          flat_fee_minor, min_fee_minor, max_fee_minor, approval_status, approver_id, approver_name, approved_at, approval_reference)
@@ -169,6 +146,46 @@ begin
 
   return jsonb_build_object('fee_list', (select count(*) from audit_demo.fee_list), 'special_deals', (select count(*) from audit_demo.special_deals),
                             'customer_records', (select count(*) from audit_demo.customer_records));
+end $$;
+
+create table if not exists audit_demo_ops.seed_doc_batches (batch_no int primary key, rows_inserted bigint not null, finished_at timestamptz not null default now());
+
+-- customer_records in bounded customer ranges (default 10,000 customers per call); resumable like transactions
+create or replace function audit_demo_ops.seed_customer_docs(p_batch int, p_size int default 10000) returns bigint language plpgsql as $$
+declare c audit_demo_ops.seed_config; lo int; hi int; n_ins bigint;
+begin
+  select * into c from audit_demo_ops.seed_config;
+  if exists (select 1 from audit_demo_ops.seed_doc_batches where batch_no = p_batch) then return 0; end if;
+  lo := p_batch * p_size; hi := least(lo + p_size, (select max(cust_hi) from audit_demo_ops.g_currency));
+  if lo >= hi then return 0; end if;
+  perform set_config('audit_demo.capture', 'off', true);
+  -- customer_records: one row per customer x document type
+  insert into audit_demo.customer_records (record_id, customer_id, customer_type, document_type, is_required, document_status,
+         received_date, expiry_date, responsible_team, review_status, status_updated_at)
+  select 'DOC-' || lpad(k::text, 7, '0') || '-' || d.code, audit_demo_ops.customer_id(k), t, d.doc, d.req, st,
+         case when st = 'missing' then null else rcv end,
+         case when st = 'missing' then null when d.expires_years is null then null
+              when st = 'expired' then c.end_date - 1 - (audit_demo_ops.u(c.seed, k, 950 + d.ord) * 300)::int
+              else rcv + make_interval(years => d.expires_years)::interval end::date,
+         case t when 'business' then 'KYB Operations' else 'KYC Operations' end,
+         case st when 'valid' then 'approved' when 'pending_review' then 'in_review' when 'expired' then 'renewal_requested' else 'not_requested' end,
+         (coalesce(case when st = 'missing' then null else rcv end, c.start_date - 30) + (1 + (audit_demo_ops.u(c.seed, k, 960 + d.ord) * 5)::int))::timestamp
+           + interval '10 hours'
+  from generate_series(lo, hi - 1) k
+  cross join lateral (select audit_demo_ops.customer_type(c.seed, k) t,
+                             (date '2021-01-01' + (audit_demo_ops.u(c.seed, k, 940) * 1000)::int) rcv) a
+  join (values ('individual','government_id','GID',true,8,1), ('individual','proof_of_address','POA',true,null,2),
+               ('individual','tax_id','TIN',false,null,3), ('business','business_registration','REG',true,null,1),
+               ('business','director_id','DIR',true,8,2), ('business','proof_of_address','POA',true,null,3),
+               ('business','tax_certificate','TAX',false,1,4)) d(ctype, doc, code, req, expires_years, ord) on d.ctype = a.t
+  cross join lateral (select case when d.req then case when audit_demo_ops.u(c.seed, k, 970 + d.ord) < 0.97 then 'valid' else 'pending_review' end
+                                  else case when d.expires_years is not null and audit_demo_ops.u(c.seed, k, 970 + d.ord) < 0.5 then 'expired'
+                                            when audit_demo_ops.u(c.seed, k, 970 + d.ord) < 0.5 then 'valid' else 'missing' end end st) s
+  on conflict (record_id) do nothing;
+
+  get diagnostics n_ins = row_count;
+  insert into audit_demo_ops.seed_doc_batches (batch_no, rows_inserted) values (p_batch, n_ins);
+  return n_ins;
 end $$;
 
 create or replace function audit_demo_ops.seed_transactions(p_batch int) returns bigint language plpgsql as $$

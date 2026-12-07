@@ -326,6 +326,8 @@ class Pipeline:
 
 
 def build(args) -> Pipeline:
+    from db import _dotenv
+    _dotenv()
     src = Source(args.dsn or os.environ["AUDIT_PG_DSN"])
     dst = DuckDest(args.duckdb) if args.duckdb else BigQueryDest(args.bq or os.environ["AUDIT_BQ_TARGET"], args.location)
     return Pipeline(src, dst)

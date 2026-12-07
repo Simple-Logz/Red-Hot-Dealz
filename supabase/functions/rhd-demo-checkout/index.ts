@@ -12,6 +12,12 @@ const ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173',
 const AUDIT_URL = Deno.env.get('AUDIT_INGEST_URL') || ''          // https://<audit host>/api/ingest/RHD_CHECKOUT
 const AUDIT_SECRET = Deno.env.get('AUDIT_INGEST_SECRET') || ''
 const CURRENCY = 'usd'
+// Dedicated audit database (separate Supabase project). Only payments started on the DEV site (dev.redhotdealz.com,
+// tagged rhd_env=dev at checkout) are recorded there, through its idempotent audit_demo_record_stripe_payment().
+// The live storefront's database and checkout routing are unchanged; unset secrets = feature off.
+const DEV_ORIGIN = 'https://dev.redhotdealz.com'
+const AUDIT_DB_URL = Deno.env.get('AUDIT_DB_URL') || ''                  // https://<audit project ref>.supabase.co
+const AUDIT_DB_KEY = Deno.env.get('AUDIT_DB_SERVICE_KEY') || ''
 const db = { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const ORDER = /^RHD-\d{8}-[A-Z0-9]{6}$/
@@ -59,6 +65,17 @@ const sha256 = async (s: string) =>
 const uuidFrom = async (s: string) => { const h = await sha256(s); return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}` }
 const serverEvent = async (e: Record<string, unknown>, key: string) =>
   rpc('rhd_demo_record_events', { p_events: [{ event_id: await uuidFrom(key), source: 'server', event_time: new Date().toISOString(), ...e }] })
+
+async function recordInAuditDb(pi: string, amount: number, currency: string, status: string, at: string): Promise<boolean> {
+  if (!AUDIT_DB_URL.startsWith('https://') || !AUDIT_DB_KEY) return true    // not configured: nothing to do
+  try {
+    const r = await fetch(`${AUDIT_DB_URL}/rest/v1/rpc/audit_demo_record_stripe_payment`, { method: 'POST', signal: AbortSignal.timeout(8000),
+      headers: { apikey: AUDIT_DB_KEY, Authorization: 'Bearer ' + AUDIT_DB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_payment_intent: pi, p_amount_minor: amount, p_currency: currency, p_status: status, p_event_at: at }) })
+    if (!r.ok) { console.error('audit-db', r.status); return false }
+    return ['INSERTED', 'UPDATED', 'DUPLICATE'].includes(await r.json())   // replay = DUPLICATE: no second row
+  } catch (_) { console.error('audit-db unavailable'); return false }
+}
 
 async function forwardToAudit(e: Record<string, unknown>): Promise<boolean> {
   if (!AUDIT_URL.startsWith('https://') || !AUDIT_SECRET) return true            // feed not configured: nothing to do
@@ -127,6 +144,7 @@ async function createSession(req: Request, body: { journey_id?: string; attempt_
     'payment_intent_data[metadata][rhd_demo]': 'true', 'payment_intent_data[metadata][rhd_order_id]': orderId,
     'payment_intent_data[metadata][rhd_journey_id]': body.journey_id!,
   })
+  if (origin === DEV_ORIGIN) { p.set('metadata[rhd_env]', 'dev'); p.set('payment_intent_data[metadata][rhd_env]', 'dev') }
   quote.lines.forEach((l, i) => {
     p.set(`line_items[${i}][quantity]`, String(l.qty))
     p.set(`line_items[${i}][price_data][currency]`, quote.currency)
@@ -220,7 +238,9 @@ async function webhook(req: Request) {
     const ok = await forwardToAudit({ event_id: `rhd:${ev.id}`, event_type: 'rhd.refund.succeeded', business_key: o.payment_intent,
       payment_intent_id: o.payment_intent, order_id: pay[0].order_id, currency: o.currency, amount_minor: o.amount_captured,
       refunded_minor: o.amount_refunded, event_time: new Date(ev.created * 1000).toISOString() })
-    return ok ? [200, { received: true, audit: 'forwarded' }] as const : [503, { error: 'Audit feed unavailable; retry.' }] as const
+    const okDb = o.metadata?.rhd_env !== 'dev' ||
+      await recordInAuditDb(o.payment_intent, o.amount_captured, o.currency, 'refunded', new Date(ev.created * 1000).toISOString())
+    return ok && okDb ? [200, { received: true, audit: 'forwarded' }] as const : [503, { error: 'Audit feed unavailable; retry.' }] as const
   }
   if (o.metadata?.rhd_demo !== 'true') return [200, { received: true, ignored: true }] as const
   const orderId = o.metadata?.rhd_order_id, journeyId = o.metadata?.rhd_journey_id
@@ -241,7 +261,9 @@ async function webhook(req: Request) {
       amount_minor: ev.type === 'payment_intent.succeeded' ? (o.amount_received ?? o.amount) : o.amount,
       expected_amount_minor: chk?.[0]?.amount_total_minor ?? null, outcome_code: err.decline_code || err.code || null,
       event_time: new Date(ev.created * 1000).toISOString() })
-    if (!ok) return [503, { error: 'Audit feed unavailable; retry.' }] as const
+    const okDb = o.metadata?.rhd_env !== 'dev' || await recordInAuditDb(o.id, ev.type === 'payment_intent.succeeded' ? (o.amount_received ?? o.amount) : o.amount,
+      o.currency, ev.type === 'payment_intent.succeeded' ? 'succeeded' : 'failed', new Date(ev.created * 1000).toISOString())
+    if (!ok || !okDb) return [503, { error: 'Audit feed unavailable; retry.' }] as const
   }
   if (res.duplicate) return [200, { received: true, duplicate: true }] as const
   const name = ({ 'checkout.session.completed': 'stripe_checkout_completed', 'checkout.session.expired': 'stripe_checkout_expired',

@@ -60,7 +60,17 @@ class PgLinked:
         self._cli("-f", str(path))
 
 
+def _dotenv():
+    f = Path(__file__).parent / ".env"            # git-ignored; AUDIT_PG_DSN=postgresql://...  (never committed or printed)
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            k, sep, v = line.partition("=")
+            if sep and not k.strip().startswith("#"):
+                os.environ.setdefault(k.strip(), v.strip().strip('"'))
+
+
 def connect(args) -> PgDirect | PgLinked:
+    _dotenv()
     if getattr(args, "linked", False):
         return PgLinked()
     dsn = getattr(args, "dsn", None) or os.environ.get("AUDIT_PG_DSN")

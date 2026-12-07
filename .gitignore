@@ -4,3 +4,4 @@ supabase/.temp/
 audit-data/.venv/
 audit-data/__pycache__/
 audit-data/out/
+audit-data/.env
