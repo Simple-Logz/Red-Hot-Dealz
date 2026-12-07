@@ -54,24 +54,54 @@ class Source:
     def __init__(self, dsn: str):
         sys.path.insert(0, str(Path(__file__).parent))
         from db import PgDirect
+        self.dsn, self._PgDirect = dsn, PgDirect
         self.db = PgDirect(dsn)
         self.cur = self.db.con.cursor()
+        self.locked = self.in_tx = False
 
-    def q(self, sql, params=None):
+    def _reconnect(self):
+        """A dropped connection (sleep, network, pooler restart) is reopened; the advisory lock is re-taken or the run
+        stops. Never inside an explicit transaction (its snapshot would be lost)."""
+        log(event="source_reconnect")
+        self.db = self._PgDirect(self.dsn)
+        self.cur = self.db.con.cursor()
+        if self.locked and not self._exec("select pg_try_advisory_lock(%s) ok", [LOCK_KEY])[0]["ok"]:
+            self.locked = False
+            raise SystemExit("lost the pipeline lock to another worker after a reconnect")
+
+    def _exec(self, sql, params=None):
         self.cur.execute(sql, params) if params is not None else self.cur.execute(sql)
         if self.cur.description is None:
             return []
         cols = [d[0] for d in self.cur.description]
         return [dict(zip(cols, r)) for r in self.cur.fetchall()]
 
+    def q(self, sql, params=None):
+        import pg8000
+        head = sql.lstrip()[:8].lower()
+        try:
+            out = self._exec(sql, params)
+        except (pg8000.exceptions.InterfaceError, OSError):
+            if self.in_tx:
+                raise
+            self._reconnect()
+            out = self._exec(sql, params)
+        if head.startswith("begin"):
+            self.in_tx = True
+        elif head.startswith(("commit", "rollback")):
+            self.in_tx = False
+        return out
+
     def columns(self, table) -> list[tuple[str, str]]:
         return [(r["column_name"], r["data_type"]) for r in self.q(
             "select column_name, data_type from information_schema.columns where table_schema = 'audit_demo' and table_name = %s order by ordinal_position", [table])]
 
     def lock(self) -> bool:
-        return bool(self.q("select pg_try_advisory_lock(%s) ok", [LOCK_KEY])[0]["ok"])
+        self.locked = bool(self.q("select pg_try_advisory_lock(%s) ok", [LOCK_KEY])[0]["ok"])
+        return self.locked
 
     def unlock(self):
+        self.locked = False
         self.q("select pg_advisory_unlock(%s)", [LOCK_KEY])
 
 
