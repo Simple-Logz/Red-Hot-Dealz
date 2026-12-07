@@ -12,10 +12,10 @@ const ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173',
 const AUDIT_URL = Deno.env.get('AUDIT_INGEST_URL') || ''          // https://<audit host>/api/ingest/RHD_CHECKOUT
 const AUDIT_SECRET = Deno.env.get('AUDIT_INGEST_SECRET') || ''
 const CURRENCY = 'usd'
-// Dedicated audit database (separate Supabase project). Only payments started on the DEV site (dev.redhotdealz.com,
-// tagged rhd_env=dev at checkout) are recorded there, through its idempotent audit_demo_record_stripe_payment().
+// Dedicated audit database (separate Supabase project). Only payments started on the DEV storefront (dev.redhotdealz.com
+// or the local dev server; tagged rhd_env=dev at checkout) are recorded there, through its idempotent audit_demo_record_stripe_payment().
 // The live storefront's database and checkout routing are unchanged; unset secrets = feature off.
-const DEV_ORIGIN = 'https://dev.redhotdealz.com'
+const DEV_ORIGINS = ['https://dev.redhotdealz.com', 'http://localhost:5173', 'http://127.0.0.1:5173']   // dev site + local dev storefront
 const AUDIT_DB_URL = Deno.env.get('AUDIT_DB_URL') || ''                  // https://<audit project ref>.supabase.co
 const AUDIT_DB_KEY = Deno.env.get('AUDIT_DB_SERVICE_KEY') || ''
 const db = { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' }
@@ -144,7 +144,7 @@ async function createSession(req: Request, body: { journey_id?: string; attempt_
     'payment_intent_data[metadata][rhd_demo]': 'true', 'payment_intent_data[metadata][rhd_order_id]': orderId,
     'payment_intent_data[metadata][rhd_journey_id]': body.journey_id!,
   })
-  if (origin === DEV_ORIGIN) { p.set('metadata[rhd_env]', 'dev'); p.set('payment_intent_data[metadata][rhd_env]', 'dev') }
+  if (DEV_ORIGINS.includes(origin)) { p.set('metadata[rhd_env]', 'dev'); p.set('payment_intent_data[metadata][rhd_env]', 'dev') }
   quote.lines.forEach((l, i) => {
     p.set(`line_items[${i}][quantity]`, String(l.qty))
     p.set(`line_items[${i}][price_data][currency]`, quote.currency)
