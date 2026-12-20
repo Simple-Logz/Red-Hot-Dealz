@@ -121,7 +121,7 @@ async function createSession(req: Request, body: { journey_id?: string; attempt_
     mode: 'payment', client_reference_id: orderId,
     'branding_settings[display_name]': 'BlueLink Consults',
     'branding_settings[icon][type]': 'url',
-    'branding_settings[icon][url]': 'https://redhotdealz.com/RedHotDealz-Flame.png',
+    'branding_settings[icon][url]': 'https://redhotdealz.com/RedHotDealz-Flame.png?v=10a4215',
     'branding_settings[button_color]': '#b92622',
     success_url: `${origin}/?rhd_return=success&order=${orderId}`,
     cancel_url: `${origin}/?rhd_return=cancel&order=${orderId}`,
