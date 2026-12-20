@@ -4,6 +4,16 @@
 (() => {
   if (!['localhost', '127.0.0.1', 'redhotdealz.com', 'www.redhotdealz.com', 'sandbox.redhotdealz.com'].includes(location.hostname)) return;
   const API = 'https://rijtxmpkgyfnnijqcnrw.supabase.co/functions/v1/rhd-demo-checkout';
+  // Use the same flame as the site's favicon, including when the drawer reopens.
+  const cartTitle = document.querySelector('.cart-header .cart-title');
+  const flame = document.querySelector('link[rel="icon"]');
+  if (cartTitle && flame && !cartTitle.querySelector('img')) {
+    const icon = new Image(36, 36);
+    icon.src = flame.href;
+    icon.alt = 'RedHotDealz';
+    icon.style.cssText = 'margin-left:6px;vertical-align:middle;display:inline-block';
+    cartTitle.append(icon);
+  }
   const uuid = () => crypto.randomUUID();
   const journey = localStorage.getItem('rhd_journey_id') || (() => { const j = uuid(); localStorage.setItem('rhd_journey_id', j); return j; })();
   const QKEY = 'rhd_event_queue';
@@ -80,7 +90,7 @@
       try { const q = await call('/quote', { items }); el.textContent = money(q.amount_total_minor, q.currency) + ' ' + q.currency.toUpperCase(); el.title = 'Calculated by the server from current catalog prices'; }
       catch { el.textContent = 'Unavailable'; }
     }, 250);
-    const b = document.getElementById('checkoutBtn'); if (b && !window.checkoutRequest) b.textContent = 'Pay with Stripe (test mode)';
+    const b = document.getElementById('checkoutBtn'); if (b && !window.checkoutRequest) b.textContent = 'Checkout';
     return r;
   });
 
@@ -100,7 +110,7 @@
       location.href = s.url;
     } catch (e) {
       notice.textContent = e.status === 409 && /ended/.test(e.message) ? (newAttempt(), 'That checkout ended. Select Pay again to start a new one.') : e.message;
-      btn.disabled = false; btn.textContent = 'Pay with Stripe (test mode)'; busy = false;
+      btn.disabled = false; btn.textContent = 'Checkout'; busy = false;
     }
   };
 
