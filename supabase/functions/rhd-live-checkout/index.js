@@ -78,19 +78,34 @@ const orders=repository(postgres(env('SUPABASE_DB_URL'),{prepare:false,max:1,idl
 async function stripe(path,params=undefined,idem=''){
   if(!/^(rk|sk)_live_/.test(key))throw Error('Live key required');
   const r=await fetch('https://api.stripe.com/v1/'+path,{method:params?'POST':'GET',body:params,headers:{Authorization:'Bearer '+key,'Stripe-Version':'2026-11-18.endive',...(idem?{'Idempotency-Key':idem}:{})}});
-  if(!r.ok)throw Error('Stripe request failed');
+  if(!r.ok)throw Object.assign(Error('Stripe request failed'),{rejected:[400,401,403,404,422].includes(r.status)});
   return r.json();
 }
 async function notify(row){
   if(row.notified_at)return;
-  const sender=env('RHD_ORDER_FROM');
-  if(!sender||!env('RHD_RESEND_KEY'))throw Error('Missing email settings');
-  const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':'Bearer '+env('RHD_RESEND_KEY'),'Content-Type':'application/json','Idempotency-Key':'order-'+row.id},body:JSON.stringify({
-    from:sender,to:['info@bluelinkconsults.com'],subject:'RedHotDealz paid order '+row.id,
-    text:'Paid USD '+(row.paid_total/100).toFixed(2)+'\n'+row.items.map(i=>i.qty+' x '+i.name).join('\n')+'\nShipping details in Stripe: https://dashboard.stripe.com/payments/'+row.payment_id
-  })});
-  if(!r.ok)throw Error('Notification failed');
-  await orders.modify(row.id,()=>({notified_at:new Date().toISOString()}));
+  const ticket=crypto.randomUUID();
+  const ready=await orders.modify(row.id,o=>{
+    if(o.notified_at)return null;
+    if(o.mail_until>Date.now())throw Error('Mail in progress');
+    return {mail_ticket:ticket,mail_until:Date.now()+60000};
+  });
+  if(ready.notified_at)return;
+  const r=await fetch(shop+'/api/paid-order',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:row.id,ticket}),signal:AbortSignal.timeout(25000)});
+  if(r.status!==204)throw Error('Notification failed');
+  await orders.modify(row.id,()=>({notified_at:new Date().toISOString(),mail_ticket:null,mail_until:null}));
+}
+async function claimMail(req){
+  const {id,ticket}=await req.json();
+  const deny=()=>new Response(null,{status:403});
+  if(!idOK(id)||!idOK(ticket))return deny();
+  let mail;
+  await orders.modify(id,o=>{
+    if(o?.state!=='paid'||o.notified_at||o.mail_ticket!==ticket||!(o.mail_until>Date.now()))return null;
+    mail={subject:'RedHotDealz paid order '+id,
+      text:'Paid USD '+(o.paid_total/100).toFixed(2)+'\n'+o.items.map(i=>i.qty+' x '+i.name).join('\n')+'\nShipping details in Stripe: https://dashboard.stripe.com/payments/'+o.payment_id};
+    return {mail_ticket:null};
+  });
+  return mail?Response.json(mail,{headers:{'Cache-Control':'no-store'}}):deny();
 }
 async function eventHandler(req){
   const body=await req.text();
@@ -112,12 +127,23 @@ async function eventHandler(req){
   await notify(paid);
   return new Response('Recorded');
 }
+// Limit new checkout attempts per edge instance without retaining addresses in orders.
+const attempts=new Map();
+function admit(req){
+  const now=Date.now(),ip=req.headers.get('x-forwarded-for')?.split(',').pop()?.trim()||'unknown';
+  if(attempts.size>=2000)for(const [k,v] of attempts)if(now>=v.until)attempts.delete(k);
+  let entry=attempts.get(ip);
+  if(!entry && attempts.size>=2000)return false;
+  if(!entry||entry.until<=now){entry={count:0,until:now+60000};attempts.set(ip,entry);}
+  return ++entry.count<=15;
+}
 Deno.serve(async req=>{
   const path=new URL(req.url).pathname.split('/').pop();
   const origin=req.headers.get('origin');
   const headers={'Access-Control-Allow-Origin':origin||shop,'Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
   const reply=(data,status=200)=>Response.json(data,{status,headers});
   try {
+    if(path==='claim-mail'&&req.method==='POST')return await claimMail(req);
     if(path==='webhook'&&req.method==='POST')return await eventHandler(req);
     if(![shop,'https://www.redhotdealz.com'].includes(origin))return new Response('Forbidden',{status:403});
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -129,10 +155,13 @@ Deno.serve(async req=>{
       return reply({paid:!!session && row?.session_id===session && row.state==='paid'});
     }
     if(path!=='session')return reply({},404);
-    const countries=env('RHD_SHIP_TO').split(',').map(x=>x.trim().toUpperCase());
-    const rates=env('RHD_SHIPPING_RATES').split(',').map(x=>x.trim());
-    if(env('RHD_LIVE_ENABLED')!=='true'||!signing.startsWith('whsec_')||!env('RHD_RESEND_KEY')||!env('RHD_ORDER_FROM')||!countries.every(c=>/^[A-Z]{2}$/.test(c))||!rates.every(r=>/^shr_[a-zA-Z0-9]+$/.test(r)))return reply({},503);
+    // Stripe shipping destinations except unknown region. Shipping included in prices.
+    const countries='AC AD AE AF AG AI AL AM AO AQ AR AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MK ML MM MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SZ TA TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
+    if(env('RHD_LIVE_ENABLED')!=='true'||!signing.startsWith('whsec_'))return reply({},503);
     if(!Array.isArray(items)||new Set(items.map(i=>i?.id)).size!==items.length||!items.length||items.length>30||items.some(i=>!Number.isSafeInteger(i?.id)||i.id<1||!Number.isInteger(i.qty)||i.qty<1||i.qty>99))return reply({},400);
+    if(!admit(req))return reply({},429);
+    const mail=await fetch(shop+'/api/paid-order',{redirect:'error',signal:AbortSignal.timeout(6000)});
+    if(!mail.ok||(await mail.json()).service!=='rhd-order-mail-v1')return reply({},503);
     const account=await stripe('account');
     if(account.id!==merchant||!account.charges_enabled||!account.payouts_enabled||account.capabilities?.card_payments!=='active')return reply({},503);
     const sorted=items.map(({id,qty})=>({id,qty})).sort((a,b)=>a.id-b.id);
@@ -144,7 +173,6 @@ Deno.serve(async req=>{
       success_url:origin+'/?rhd_live=success&order='+id+'&session_id={CHECKOUT_SESSION_ID}',cancel_url:origin+'/?rhd_live=cancel&order='+id,
       expires_at:String(Math.floor(Date.parse(order.created_at)/1000)+2100)});
     countries.forEach((c,i)=>p.set('shipping_address_collection[allowed_countries]['+i+']',c));
-    rates.forEach((r,i)=>p.set('shipping_options['+i+'][shipping_rate]',r));
     order.items.forEach((line,i)=>{
       const base='line_items['+i+']';
       p.set(base+'[quantity]',String(line.qty));
@@ -152,7 +180,10 @@ Deno.serve(async req=>{
       p.set(base+'[price_data][unit_amount]',String(line.unit));
       p.set(base+'[price_data][product_data][name]',line.name);
     });
-    const s=await stripe('checkout/sessions',p,'rhd-live-'+id);
+    const s=await stripe('checkout/sessions',p,'rhd-live-'+id).catch(async err=>{
+      if(err.rejected)await orders.modify(id,o=>o.state==='pending'&&!o.session_id?{state:'expired'}:null);
+      throw err;
+    });
     if(!s.livemode||!s.id.startsWith('cs_live_')||s.amount_subtotal!==order.subtotal||s.currency!=='usd'||new URL(s.url).origin!=='https://checkout.stripe.com')throw Error('Session mismatch');
     const saved=await orders.modify(id,o=>o.state==='pending' && !o.session_id?{session_id:s.id}:null);
     if(saved?.session_id!==s.id||saved.state!=='pending')throw Error('Order not pending');
