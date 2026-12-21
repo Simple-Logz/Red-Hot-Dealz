@@ -5,7 +5,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="https://js.stripe.com/v3/"></script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>RedHotDealz | Phones, Tech, Fashion &amp; Home</title>
   <!-- ═══ SEO META TAGS ═══════════════════════════════════ -->
@@ -1322,7 +1322,7 @@
       <button class="btn-checkout" id="checkoutBtn" onclick="handleCheckout()" disabled>
         Checkout
       </button>
-      <div class="cart-note">Simulated payments only. No real charges or shipments.</div>
+      <div class="cart-note">Secure checkout. Review shipping, taxes and the full amount before paying.</div>
       <div id="cartNotice" class="cart-note" role="status"></div>
     </div>
   </div>
@@ -1656,7 +1656,7 @@
       </div>
       <div style="margin-bottom:20px">
         <div style="font-weight:700;margin-bottom:6px">How long does shipping take?</div>
-        <div style="color:#6b7280;line-height:1.7">We ship via USPS. You choose your shipping speed at checkout — Ground (3-5 days), Priority (1-3 days), or Express (1-2 days).</div>
+        <div style="color:#6b7280;line-height:1.7">Delivery options and costs are shown at checkout for supported destinations.</div>
       </div>
       <div style="margin-bottom:20px">
         <div style="font-weight:700;margin-bottom:6px">What is your return policy?</div>
@@ -1897,7 +1897,6 @@
 /* ════════════════════════════════════════════════
    CONFIG — Replace these with your Supabase values
 ═══════════════════════════════════════════════════ */
-const STRIPE_KEY = 'pk_live_51PO64G01RWuGB0ECPe4e41xZXprGTzqUCGIet3EUTCG8JOMqzRq0zygkGRMJ2lMG8MNwEtbxnCIixc3T3YjKkSiR00Qh7P5JoN';
 const SUPABASE_URL  = 'https://rijtxmpkgyfnnijqcnrw.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpanR4bXBrZ3lmbm5panFjbnJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1OTY3NTUsImV4cCI6MjA5ODE3Mjc1NX0.nzpDizroeWS63VJI1cL7EVVR-nS1v4Yep2PSwaI5N-c';
 
@@ -4640,10 +4639,7 @@ async function loadProducts() {
   console.log('RHD: Done.');
 
   if (window.adminPending) { window.adminPending = false; openAdmin(); }
-  if (window.testCheckoutReturned) {
-    window.testCheckoutReturned = false;
-    showToast('Returned from Stripe Sandbox. Payment confirmation is recorded separately.', '');
-  }
+
   if (window.paymentCancelled) {
     window.paymentCancelled = false;
     setTimeout(() => showToast('Payment cancelled. Your cart is still saved.', 'error'), 500);
@@ -5635,88 +5631,7 @@ function cancelCheckoutForCartEdit() {
     'Cart updated. Select checkout again when you’re ready.';
 }
 
-async function handleCheckout() {
-  if (!cart.length) { showToast('Your cart is empty.', 'error'); return; }
-
-  if (checkoutRequest) return;
-  const request = new AbortController();
-  checkoutRequest = request;
-  const notice = document.getElementById('cartNotice');
-  notice.textContent = '';
-  updateCartUI();
-
-  try {
-    const session = supabase && (await supabase.auth.getSession()).data.session;
-    if (request.signal.aborted) return;
-    const signIn = document.getElementById('demoSignIn');
-    if (!session) {
-      if (!supabase) { notice.textContent = 'Demo sign-in is unavailable.'; return; }
-      signIn.hidden = false;
-      document.getElementById('demoEmail').focus();
-      notice.textContent = 'Sign in with an approved email to use Stripe Sandbox.';
-      return;
-    }
-    signIn.hidden = true;
-    const ids = cart.map(item => item.id).join(',');
-    const quote = await fetch(`${SUPABASE_URL}/rest/v1/products?published=eq.true&id=in.(${ids})&select=id,name,price,stock,sold,weight,media_urls`, {
-      headers: {apikey: SUPABASE_ANON, Authorization: 'Bearer ' + SUPABASE_ANON},
-      cache: 'no-store',
-      signal: request.signal
-    });
-    if (!quote.ok) throw new Error('Unable to refresh cart');
-    const products = new Map((await quote.json()).map(product => [product.id, product]));
-    if (request.signal.aborted) return;
-    const updated = cart.flatMap(item => {
-      const product = products.get(item.id);
-      const current = product && cartItem(product, item.qty);
-      return current ? [current] : [];
-    });
-    const changed = updated.length !== cart.length || updated.some((item, i) =>
-      item.id !== cart[i].id || item.price !== cart[i].price || item.qty !== cart[i].qty);
-    cart = updated;
-    updateCartUI();
-    renderCartItems();
-    if (changed) {
-      notice.textContent = 'Price or availability changed. Review your updated cart before paying.';
-      return;
-    }
-
-    // Call Supabase Edge Function to create Stripe session
-    const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/create-checkout-session`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_ANON,
-          'Authorization': `Bearer ${session.access_token}`
-        },
-        signal: request.signal,
-        body: JSON.stringify({items: cart.map(({id, qty}) => ({id, qty}))})
-      }
-    );
-
-    const data = await response.json();
-
-    if (request.signal.aborted) return;
-    if (!response.ok) {
-      notice.textContent = data.error || 'Stripe Sandbox is unavailable.';
-      return;
-    }
-    if (!data.url || new URL(data.url).origin !== 'https://checkout.stripe.com') throw new Error('Stripe session unavailable');
-    window.location.href = data.url;
-
-  } catch(e) {
-    if (request.signal.aborted) return;
-    console.error('Checkout error:', e);
-    showToast('Checkout failed. Please try again.', 'error');
-  } finally {
-    if (checkoutRequest === request) {
-      checkoutRequest = null;
-      updateCartUI();
-    }
-  }
-}
+function handleCheckout() { document.getElementById('cartNotice').textContent='Checkout is temporarily unavailable.'; }
 
 
 
@@ -6928,7 +6843,6 @@ window.addEventListener('hashchange', () => {
 function handleURLOnLoad() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('admin') === 'open') { window.adminPending = true; return; }
-  if (params.get('test_checkout') === 'returned') window.testCheckoutReturned = true;
   if (params.get('payment') === 'cancelled') {
     window.paymentCancelled = true;
   }
@@ -6939,6 +6853,6 @@ function handleURLOnLoad() {
 // INIT
 loadSupabaseThenInit();
 </script>
-<script src="/rhd-demo.js"></script>
+<script src="/rhd-live.js"></script>
 </body>
 </html>
