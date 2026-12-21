@@ -1,10 +1,10 @@
+import postgres from "npm:postgres@3.4.7";
 // Hosted Checkout. Require a separate live key, a signed webhook and explicit launch settings.
 const env = name => Deno.env.get(name) || '';
 const key = env('RHD_LIVE_STRIPE_KEY');
 const signing = env('RHD_LIVE_WEBHOOK_SECRET');
 const shop = 'https://redhotdealz.com';
 const merchant = 'acct_1PO64G01RWuGB0EC';
-const service = env('SUPABASE_SERVICE_ROLE_KEY');
 const idOK = v => typeof v==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const enc = new TextEncoder();
 async function signed(body,header){
@@ -19,11 +19,62 @@ async function signed(body,header){
   }
   return false;
 }
-async function db(path,method='GET',body=undefined){
-  const r=await fetch(env('SUPABASE_URL')+'/rest/v1/'+path,{method,headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(body)});
-  if(!r.ok)throw Error('Order storage failed');
-  return r.json();
+// The existing orders table stores one row per basket. Only live rows use this status prefix.
+// Keep personal data in Stripe. All queries are parameterized and scoped to this storefront.
+function repository(sql) {
+  const parse = r => r ? {...JSON.parse(r.notes),state:r.status.slice(9)} : null;
+  async function get(id,conn=sql){
+    const [r]=await conn`select id::text as row_id,status,notes from public.orders where status in ('rhd_live_pending','rhd_live_paid','rhd_live_expired') and (case when status in ('rhd_live_pending','rhd_live_paid','rhd_live_expired') then notes::jsonb->>'id' end)=${id} limit 1`;
+    return r ? {...parse(r),row_id:r.row_id} : null;
+  }
+  async function modify(id,decide){
+    return sql.begin(async tx=>{
+      await tx`select pg_advisory_xact_lock(hashtextextended(${id},0))`;
+      const old=await get(id,tx);
+      const change=await decide(old,tx);
+      if(!change)return old;
+      const {state,row_id,...data}={...old,...change};
+      const status='rhd_live_'+state;
+      if(old){
+        const updated=await tx`update public.orders set status=${status},notes=${JSON.stringify(data)}
+        where status=${'rhd_live_'+old.state} and id=${old.row_id} returning id`;
+        if(updated.length!==1)throw Error("Order changed");
+      }else{
+        await tx`insert into public.orders (product_id,product_price,status,notes)
+        values (${data.items.length===1?data.items[0].id:null},${data.subtotal/100},${status},${JSON.stringify(data)})`;
+      }
+      return {...data,state};
+    });
+  }
+  async function reserve(id,items){
+    return modify(id,async(old,tx)=>{
+      if(old){
+        if(old.state!=='pending'||Date.now()-Date.parse(old.created_at)>120000||
+          JSON.stringify(old.items.map(({id,qty})=>({id,qty})))!==JSON.stringify(items))throw Error('Invalid retry');
+        return null;
+      }
+      const ids=items.map(i=>i.id);
+      const products=await tx`select id::text,name,round(price*100)::bigint as cents,stock from public.products
+        where id in ${tx(ids)} and published and not sold order by public.products.id for update`;
+      if(products.length!==ids.length)throw Error('Unavailable');
+      const holds=await tx`select notes from public.orders where status='rhd_live_paid' or
+        (status='rhd_live_pending' and (created_at>now()-interval '40 minutes' or notes like '%"session_id":%'))`;
+      const held=new Map();
+      for(const r of holds)for(const i of JSON.parse(r.notes).items)held.set(i.id,(held.get(i.id)||0)+i.qty);
+      let subtotal=0;
+      const lines=products.map((p,i)=>{
+        const {id,qty}=items[i],unit=Number(p.cents);
+        if(Number(p.id)!==id||!Number.isSafeInteger(unit)||unit<=0||!p.name||!(Number(p.stock)>=qty+(held.get(id)||0)))throw Error('Invalid product');
+        subtotal+=unit*qty;
+        return {id,qty,unit,name:p.name};
+      });
+      if(subtotal<50||subtotal>99999999)throw Error('Invalid order amount');
+      return {id,items:lines,subtotal,currency:'usd',state:'pending',created_at:new Date().toISOString()};
+    });
+  }
+  return {reserve,get,modify};
 }
+const orders=repository(postgres(env('SUPABASE_DB_URL'),{prepare:false,max:1,idle_timeout:15,connect_timeout:8}));
 async function stripe(path,params=undefined,idem=''){
   if(!/^(rk|sk)_live_/.test(key))throw Error('Live key required');
   const r=await fetch('https://api.stripe.com/v1/'+path,{method:params?'POST':'GET',body:params,headers:{Authorization:'Bearer '+key,'Stripe-Version':'2026-11-18.endive',...(idem?{'Idempotency-Key':idem}:{})}});
@@ -39,7 +90,7 @@ async function notify(row){
     text:'Paid USD '+(row.paid_total/100).toFixed(2)+'\n'+row.items.map(i=>i.qty+' x '+i.name).join('\n')+'\nShipping details in Stripe: https://dashboard.stripe.com/payments/'+row.payment_id
   })});
   if(!r.ok)throw Error('Notification failed');
-  await db('rhd_live_orders?id=eq.'+row.id,'PATCH',{notified_at:new Date().toISOString()});
+  await orders.modify(row.id,()=>({notified_at:new Date().toISOString()}));
 }
 async function eventHandler(req){
   const body=await req.text();
@@ -48,16 +99,15 @@ async function eventHandler(req){
   if(!event.livemode||s?.livemode!==true||s.metadata?.store!=='redhotdealz-live'||!['checkout.session.completed','checkout.session.expired','checkout.session.async_payment_succeeded'].includes(event.type))return new Response('Ignored');
   const id=s.client_reference_id;
   if(!idOK(id)||s.metadata.order_id!==id||!/^cs_live_[A-Za-z0-9]+$/.test(s.id))throw Error('Invalid reference');
-  const path='rhd_live_orders?id=eq.'+id;
-  const [row]=await db(path);
+  const row=await orders.get(id);
   if(!row||row.session_id!==s.id||s.currency!==row.currency||s.amount_subtotal!==row.subtotal)throw Error('Unmatched order');
   if(event.type==='checkout.session.expired'){
-    await db(path+'&state=eq.pending','PATCH',{state:'expired'});
+    await orders.modify(id,o=>o.state==='pending'?{state:'expired'}:null);
     return new Response('Expired');
   }
   if(s.payment_status!=='paid')return new Response('Waiting');
   if(!/^pi_[A-Za-z0-9]+$/.test(s.payment_intent)||!Number.isSafeInteger(s.amount_total)||s.amount_total<row.subtotal)throw Error('Invalid payment');
-  const [paid]=row.state==='paid'?[row]:await db(path+'&state=eq.pending','PATCH',{state:'paid',payment_id:s.payment_intent,paid_total:s.amount_total,paid_at:new Date(event.created*1000).toISOString(),stripe_event:event.id});
+  const paid=await orders.modify(id,o=>o.state==='pending'?{state:'paid',payment_id:s.payment_intent,paid_total:s.amount_total,paid_at:new Date(event.created*1000).toISOString(),stripe_event:event.id}:null);
   if(!paid||paid.payment_id!==s.payment_intent)throw Error('Payment conflict');
   await notify(paid);
   return new Response('Recorded');
@@ -75,19 +125,18 @@ Deno.serve(async req=>{
     const {id,items,session}=await req.json();
     if(!idOK(id))return reply({},400);
     if(path==='status'){
-      const [row]=await db('rhd_live_orders?select=session_id,state&id=eq.'+id);
+      const row=await orders.get(id);
       return reply({paid:!!session && row?.session_id===session && row.state==='paid'});
     }
     if(path!=='session')return reply({},404);
     const countries=env('RHD_SHIP_TO').split(',').map(x=>x.trim().toUpperCase());
     const rates=env('RHD_SHIPPING_RATES').split(',').map(x=>x.trim());
     if(env('RHD_LIVE_ENABLED')!=='true'||!signing.startsWith('whsec_')||!env('RHD_RESEND_KEY')||!env('RHD_ORDER_FROM')||!countries.every(c=>/^[A-Z]{2}$/.test(c))||!rates.every(r=>/^shr_[a-zA-Z0-9]+$/.test(r)))return reply({},503);
-    if(!Array.isArray(items)||!items.length||items.length>30||items.some(i=>!Number.isSafeInteger(i?.id)||i.id<1||!Number.isInteger(i.qty)||i.qty<1||i.qty>99))return reply({},400);
+    if(!Array.isArray(items)||new Set(items.map(i=>i?.id)).size!==items.length||!items.length||items.length>30||items.some(i=>!Number.isSafeInteger(i?.id)||i.id<1||!Number.isInteger(i.qty)||i.qty<1||i.qty>99))return reply({},400);
     const account=await stripe('account');
     if(account.id!==merchant||!account.charges_enabled||!account.payouts_enabled||account.capabilities?.card_payments!=='active')return reply({},503);
     const sorted=items.map(({id,qty})=>({id,qty})).sort((a,b)=>a.id-b.id);
-    const reserved=await db('rpc/rhd_reserve_live','POST',{p_id:id,p_items:sorted}).catch(()=>null);
-    const order=Array.isArray(reserved)?reserved[0]:reserved;
+    const order=await orders.reserve(id,sorted).catch(()=>null);
     if(!order)return reply({},409);
     const p=new URLSearchParams({mode:'payment',client_reference_id:id,'payment_method_types[0]':'card',
       'metadata[store]':'redhotdealz-live','metadata[order_id]':id,'payment_intent_data[metadata][order_id]':id,
@@ -105,8 +154,8 @@ Deno.serve(async req=>{
     });
     const s=await stripe('checkout/sessions',p,'rhd-live-'+id);
     if(!s.livemode||!s.id.startsWith('cs_live_')||s.amount_subtotal!==order.subtotal||s.currency!=='usd'||new URL(s.url).origin!=='https://checkout.stripe.com')throw Error('Session mismatch');
-    const [saved]=await db('rhd_live_orders?id=eq.'+id+'&state=eq.pending','PATCH',{session_id:s.id});
-    if(!saved)throw Error('Order not pending');
+    const saved=await orders.modify(id,o=>o.state==='pending' && !o.session_id?{session_id:s.id}:null);
+    if(saved?.session_id!==s.id||saved.state!=='pending')throw Error('Order not pending');
     return reply({url:s.url});
   }catch{return reply({error:'Request could not be processed'},500);}
 });
