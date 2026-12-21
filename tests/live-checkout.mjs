@@ -8,13 +8,28 @@ let acct='acct_1PO64G01RWuGB0EC';
 const session={id:'cs_live_fixture',livemode:true,amount_subtotal:1121,currency:'usd',url:'https://checkout.stripe.com/example',client_reference_id:id,metadata:{store:'redhotdealz-live',order_id:id},payment_status:'paid',payment_intent:'pi_fixture',amount_total:1200};
 globalThis.fetch=async (url,opt)=>{
  if(url.endsWith('/account'))return Response.json({id:acct,charges_enabled:true,payouts_enabled:true,capabilities:{card_payments:'active'}});
- if(url.endsWith('/rpc/rhd_reserve_live')){writes++;row={id,created_at:new Date().toISOString(),currency:'usd',subtotal:1121,state:'pending',items:[{qty:1,unit:1121,name:'Test'}]};return Response.json(row)}
+
  if(url.endsWith('/checkout/sessions')){assert.equal(opt.body.get('line_items[0][price_data][unit_amount]'),'1121');return Response.json(session)}
- if(url.includes('/rest/v1/rhd_live_orders?')){if(opt.method==='PATCH')Object.assign(row,JSON.parse(opt.body));return Response.json([row])}
+
  if(url==='https://api.resend.com/emails'){mails++;assert.deepEqual(JSON.parse(opt.body).to,['info@bluelinkconsults.com']);return Response.json({})}
  throw Error('Unexpected call')
 };
-await import('../supabase/functions/rhd-live-checkout/index.js');
+const sql=(strings,...args)=>{
+ if(!strings.raw)return strings;
+ const q=strings.join('?').trim();
+ if(q.includes('pg_advisory'))return [];
+ if(q.startsWith('select id::text as row_id'))return row?[row]:[];
+ if(q.includes('from public.products'))return [{id:'1',stock:5,cents:1121,name:'Example'}];
+ if(q.startsWith('select notes'))return [];
+ if(q.startsWith('insert into')){writes++;row={status:args[2],notes:args[3],row_id:'3'};return []}
+ if(q.startsWith('update public.orders')){assert.equal(args[2],row.status);assert.equal(args[3],row.row_id);row.status=args[0];row.notes=args[1];return [{id:3}]}
+ throw Error('Unknown query '+q)
+};
+sql.begin=fn=>fn(sql);
+const postgres=()=>sql;
+const {readFileSync}=await import('node:fs');
+const source=readFileSync(new URL('../supabase/functions/rhd-live-checkout/index.js',import.meta.url),'utf8');
+new Function('postgres',source.replace(/^import postgres .*?;/,''))(postgres);
 const post=(route,data,headers={origin})=>handler(new Request('https://example.invalid/'+route,{method:'POST',body:JSON.stringify(data),headers}));
 const cart={id,items:[{id:1,qty:1,price:0}]};
 assert.equal((await post('session',cart)).status,503);
@@ -27,9 +42,9 @@ const event={livemode:true,id:'evt_fixture',type:'checkout.session.completed',cr
 const signedPost=(t=event.created)=>post('webhook',event,{'stripe-signature':'t='+t+',v1='+createHmac('sha256',settings.RHD_LIVE_WEBHOOK_SECRET).update(t+'.'+JSON.stringify(event)).digest('hex')});
 assert.equal((await post('webhook',event)).status,400);
 assert.equal((await signedPost(1)).status,400);
-session.amount_subtotal=1;assert.equal((await signedPost()).status,500);assert.equal(row.state,'pending');session.amount_subtotal=1121;
+session.amount_subtotal=1;assert.equal((await signedPost()).status,500);assert.equal(row.status,'rhd_live_pending');session.amount_subtotal=1121;
 assert.equal((await signedPost()).status,200);assert.equal((await signedPost()).status,200);
-assert.equal(row.state,'paid');assert.equal(mails,1);
+assert.equal(row.status,'rhd_live_paid');assert.equal(mails,1);
 assert.equal((await (await post('status',{id,session:'wrong'})).json()).paid,false);
 assert.equal((await (await post('status',{id,session:session.id})).json()).paid,true);
 console.log('Checkout and webhook assertions passed');
