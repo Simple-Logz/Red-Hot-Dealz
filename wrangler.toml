@@ -1,16 +1,8 @@
 name = "red-hot-dealz"
 compatibility_date = "2026-11-27"
-main = "order-mail.mjs"
-
 workers_dev = true
 preview_urls = true
 routes = [{ pattern = "redhotdealz.com", custom_domain = true }]
 
-[[send_email]]
-name = "MAIL"
-destination_address = "info@bluelinkconsults.com"
-
 [assets]
-binding = "ASSETS"
-run_worker_first = ["/api/paid-order"]
 directory = "."
