@@ -1,17 +1,27 @@
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
+import worker from '../order-mail.mjs';
 let handler, row, mails=0, writes=0;
 const id=crypto.randomUUID(), origin='https://redhotdealz.com';
-const settings={RHD_LIVE_STRIPE_KEY:'rk_'+'live_fixture', RHD_LIVE_WEBHOOK_SECRET:'whsec_fixture',SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',RHD_SHIP_TO:'US,CA',RHD_SHIPPING_RATES:'shr_fixture',RHD_ORDER_FROM:'fixture@example.invalid',RHD_RESEND_KEY:'fixture'};
+const settings={RHD_LIVE_STRIPE_KEY:'rk_'+'live_fixture', RHD_LIVE_WEBHOOK_SECRET:'whsec_fixture',SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture'};
 globalThis.Deno={env:{get:n=>settings[n]},serve:f=>{handler=f}};
 let acct='acct_1PO64G01RWuGB0EC';
 const session={id:'cs_live_fixture',livemode:true,amount_subtotal:1121,currency:'usd',url:'https://checkout.stripe.com/example',client_reference_id:id,metadata:{store:'redhotdealz-live',order_id:id},payment_status:'paid',payment_intent:'pi_fixture',amount_total:1200};
 globalThis.fetch=async (url,opt)=>{
  if(url.endsWith('/account'))return Response.json({id:acct,charges_enabled:true,payouts_enabled:true,capabilities:{card_payments:'active'}});
 
- if(url.endsWith('/checkout/sessions')){assert.equal(opt.body.get('line_items[0][price_data][unit_amount]'),'1121');return Response.json(session)}
+ if(url.endsWith('/checkout/sessions')){assert.equal(opt.body.get('line_items[0][price_data][unit_amount]'),'1121');const countries=[...opt.body].filter(([k])=>k.startsWith('shipping_address_collection')).map(([,v])=>v);
+ assert.equal(new Set(countries).size,237);
+ for(const c of ['US','CA','NG','GB'])assert.ok(countries.includes(c));
+ assert.ok(![...opt.body.keys()].some(k=>k.startsWith('shipping_options')));
+ return Response.json(session)}
 
- if(url==='https://api.resend.com/emails'){mails++;assert.deepEqual(JSON.parse(opt.body).to,['info@bluelinkconsults.com']);return Response.json({})}
+ if(url===origin+'/api/paid-order')return worker.fetch(new Request(url,opt),{MAIL:{send:async m=>{assert.equal(m.to,'info@bluelinkconsults.com');assert.ok(m.text.includes('Paid USD 12.00'));mails++}}});
+ if(url.endsWith('/claim-mail')){
+   const result=await handler(new Request(url,opt));
+   assert.equal((await handler(new Request(url,opt))).status,403);
+   return result;
+ }
  throw Error('Unexpected call')
 };
 const sql=(strings,...args)=>{
@@ -31,6 +41,7 @@ const {readFileSync}=await import('node:fs');
 const source=readFileSync(new URL('../supabase/functions/rhd-live-checkout/index.js',import.meta.url),'utf8');
 new Function('postgres',source.replace(/^import postgres .*?;/,''))(postgres);
 const post=(route,data,headers={origin})=>handler(new Request('https://example.invalid/'+route,{method:'POST',body:JSON.stringify(data),headers}));
+assert.equal((await post('claim-mail',{id,ticket:crypto.randomUUID()})).status,403);
 const cart={id,items:[{id:1,qty:1,price:0}]};
 assert.equal((await post('session',cart)).status,503);
 settings.RHD_LIVE_ENABLED='true';
